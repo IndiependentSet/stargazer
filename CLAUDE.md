@@ -86,8 +86,22 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     `ranking.ts` (the shape of a leaderboard — `BoardKind`, `Board`, `windowOf`, `placeText` —; the ordering itself is SQL's),
     `graphStats.ts` and `graphIdentity.ts` (when
     two levels are the same: `drawingKey` up to moving/rotating/mirroring,
-    `shapeKey` up to node order — an exact canonical labelling), and the
+    `shapeKey` up to node order — an exact canonical labelling), `names.ts` (`nameIdeasFromSeed`: the seeded
+    "The Silver Kite" name ideas; Tonight's `nameIdeas` in `copy.ts` wraps it), **`deepSky/`** (below), and the
     shared `types.ts`.
+  - **Deep Sky** (`src/domain/deepSky/`, plan only — no skies are built, no screen or table yet): a new star system
+    every Monday–Sunday week (`calendar.ts` `weekNumber`/`weekStart`/`mondayOf`/`weekdayOf`: weeks cut on Mondays, UTC,
+    week 0 holds day 0), a planet a day (b–g, Monday's free) and the **Heart** on Sunday: one 36–40 star sky with the
+    week's main twists that can share a sky, named by each player and voted on by the fleet from `heartNames`.
+    `twists.ts` is the catalogue (clouds, bright stars, mirror stars, the rover's route — main —; no take-backs — a
+    modifier —; pre-lit stars — Monday's warm-up), with `ready` for what the generator can build today
+    (`READY_TWISTS`; mirror and rover are not yet) and which mains pair. `week.ts` `planWeek(week, recent, options)`:
+    Mon–Wed one main twist each (Monday's is the headline), Thu/Fri a pair, Sat the hardest pair + no take-backs, Sun
+    the Heart; sizes from `DAY_SHAPES` nudged by the star kind, capped at `MAX_LEVEL_NODES` and each twist's
+    `maxStars`. Planned against the weeks before it: the headline never repeats the previous week, a week's
+    `signature` not within `lookback` (8) weeks (fewest repeats wins when the catalogue is too small). Seeded per week,
+    no clock. A published week will be stored, so changing the rules only reaches weeks to come.
+    `app/tools/preview-deep-sky.ts` prints a year of weeks.
   - `src/services/` — `supabase/client.ts`, `result.ts` (`Result<T>`),
     `logger.ts`, one repository per aggregate in `repositories/`, and
     `auth/` (`AuthProvider` + `useAuth`: the app's single session source;
