@@ -102,6 +102,20 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     `signature` not within `lookback` (8) weeks (fewest repeats wins when the catalogue is too small). Seeded per week,
     no clock. A published week will be stored, so changing the rules only reaches weeks to come.
     `app/tools/preview-deep-sky.ts` prints a year of weeks.
+  - **Deep Sky twists in the generator** (playground only — the game can't play them yet): `GenOptions.clouds` /
+    `bright` (a share of the stars, 0 = off, the default, so `DEFAULT_GEN` draws nothing new and the determinism
+    snapshots hold). A twisted level carries `Level.twist` (`{ clouds, bright }`, node indices); with bright stars,
+    `k` is a **cost** (a bright star counts 2) — `domain/cover.ts` `coverCost`/`starCost`/`isClouded`/`starWeights`.
+    `solve(g, cap, { clouds, weight })` is the weighted solver with clouded stars kept out of every cover (no twist =
+    the plain search, visit for visit). `generation/twist.ts` `twistSky` places them and uses them to **break ties**:
+    a cloud only ever goes on a star outside the best cover (so clouds never share a line and the answer stays
+    valid), and brightening such a star only makes its rivals dearer, so it clouds/brightens a star a rival answer
+    uses until one answer is left; a bright-star sky whose answer lights no bright star is refused ("twist"). A
+    twisted sky is grown at full size and never repaired, and the star rating, greedy and bound filters are skipped
+    (they measure the plain puzzle). `twistErrors` makes `gameRuleErrors` and `curveRuleErrors` refuse either twist
+    for Tonight and the pools. The playground's *Deep Sky twists* section turns them on; `SkyBoard` draws a cloud
+    over a clouded star (its taps do nothing) and a gold ring on a bigger bright star, the schematic hatches clouds
+    and rings bright stars, and the play bar reads "Cost" against par.
   - `src/services/` — `supabase/client.ts`, `result.ts` (`Result<T>`),
     `logger.ts`, one repository per aggregate in `repositories/`, and
     `auth/` (`AuthProvider` + `useAuth`: the app's single session source;

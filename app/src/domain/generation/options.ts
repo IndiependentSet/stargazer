@@ -11,6 +11,7 @@ export const DEFAULT_GEN: GenOptions = {
   density: 2.6, spread: 2, lengthBias: 0, girth: 3,
   maxOptima: 1, greedyMustFail: false, minBoundGap: 0, matchStars: true,
   attempts: 400, repairs: 18, budgetMs: 500, solverCap: 600000, clock: true,
+  clouds: 0, bright: 0,
 };
 
 /** The biggest level the game plays, daily or campaign: more junctions than this and a house stops fitting a screen of thought. */
@@ -44,6 +45,9 @@ export const OPTION_LIMITS = {
   repairs: { min: 1, max: 200 },
   budgetMs: { min: 10, max: 60000, step: 100 },
   solverCap: { min: 1000, max: 50_000_000, step: 50000 },
+  /** Deep Sky twists: the share of stars clouded / bright */
+  clouds: { min: 0, max: 0.4, step: 0.05 },
+  bright: { min: 0, max: 0.5, step: 0.05 },
 } as const satisfies Record<string, Limit>;
 
 /** A full option set: the defaults with whatever was given on top

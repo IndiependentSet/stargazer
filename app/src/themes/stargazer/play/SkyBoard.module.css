@@ -29,6 +29,11 @@
 .litStar { animation: light .35s ease-out; transform-box: fill-box; transform-origin: center; }
 
 .hit { fill: transparent; cursor: pointer; outline: none; }
+.hit[aria-disabled] { cursor: not-allowed; }
+
+/* Deep Sky's twists: a clouded star (can't be lit) and a bright one (costs 2) */
+.cloud { fill: var(--sg-text-faint); opacity: .7; stroke: var(--sg-night-0); stroke-width: 1.5; }
+.brightRing { fill: none; stroke: var(--sg-gold-dim); }
 
 @keyframes sweep { to { stroke-dashoffset: -22; } }
 @keyframes pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }

@@ -136,3 +136,29 @@ describe('Count on the board', () => {
     expect(marks()).toHaveLength(0);
   });
 });
+
+describe('Deep Sky twists on the board', () => {
+  /* star 0 clouded, star 2 bright */
+  const twisted: Level = { ...path, k: 1, twist: { clouds: [0], bright: [2] } };
+  it('draws a cloud over a clouded star and won’t light it', () => {
+    const onTap = vi.fn();
+    render(<SkyBoard level={twisted} placed={[]} sweep={false} ring={null} focus={null} onTapStar={onTap} box={BIG} />);
+    expect(document.querySelector('[data-clouded="0"]')).not.toBeNull();
+    expect(target(0).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(target(0));
+    expect(onTap).not.toHaveBeenCalled();
+    fireEvent.click(target(1));
+    expect(onTap).toHaveBeenCalledWith(1);
+  });
+  it('rings a bright star, lit or not', () => {
+    const { rerender } = render(<SkyBoard level={twisted} placed={[]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
+    expect(document.querySelector('[data-bright="2"]')).not.toBeNull();
+    expect(target(2).getAttribute('aria-label')).toBe('Bright star 3');
+    rerender(<SkyBoard level={twisted} placed={[2]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
+    expect(document.querySelector('[data-bright="2"]')).not.toBeNull();
+  });
+  it('draws a plain sky as before', () => {
+    render(<SkyBoard level={path} placed={[]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
+    expect(document.querySelector('[data-clouded], [data-bright]')).toBeNull();
+  });
+});

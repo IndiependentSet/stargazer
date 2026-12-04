@@ -8,7 +8,7 @@ import { generateStatus } from './generateStatus';
 import { Info } from './Info';
 import { OptimaStepper } from './OptimaStepper';
 import { decodeParams, encodeParams, paramsReducer, toGenOptions } from './params';
-import { playStatus } from './play';
+import { lightable, playStatus } from './play';
 import { PlayBar } from './PlayBar';
 import { PlayPreview } from './PlayPreview';
 import { SchematicView, type LabelMode } from './SchematicView';
@@ -68,7 +68,7 @@ export function PlaygroundScreen() {
   /* play-testing works in both views; "solution" shows the answer instead */
   const play = usePlacement(outcomeKey);
   const shown = level && showSol ? level.sol : play.placed;
-  const onTapNode = showSol ? undefined : play.toggle;
+  const onTapNode = showSol || !level ? undefined : (node: number) => { if (lightable(level, node)) play.toggle(node); };
   const alts = outcome?.alts ?? [];
   const altIdx = altPick.key === outcomeKey ? Math.min(altPick.idx, Math.max(0, alts.length - 1)) : 0;
 
