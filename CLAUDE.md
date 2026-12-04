@@ -327,6 +327,12 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     most common graphs, each loadable by seed); finished sweeps collect in a
     **Compare runs** table (in memory only) so strategies and settings can be
     read side by side.
+    **Open to anyone, by build flag**: `VITE_OPEN_PLAYGROUND=true` (`.env.local` or the host's settings; `app/admin/openPlayground.ts`
+    `PLAYGROUND_OPEN`, never a URL flag) renders it through `AdminPage open` — no sign-in, no `AdminGate`, no nav, a "Nothing is
+    saved" note — and without the recipes (`PlaygroundScreen recipes={false}`, `useRecipes(false)` never asks), so gameplay
+    changes can be tried with no database. Safe: it generates on the device and writes nothing. With no Supabase settings at
+    all, `services/supabase/client.ts` points at an unresolvable host instead of throwing, so the app still loads (reads fail
+    fast, as offline).
     Settings live only in the URL hash; its control ranges and site presets
     come from `OPTION_LIMITS` and `DEFAULT_SCHEDULE`. A **Generate | Draw by hand** switch swaps the settings
     for the sky editor (`DrawStage`; the drawing rides in the hash as `sky=`, `drawHash.ts`), play-testable as
