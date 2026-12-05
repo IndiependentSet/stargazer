@@ -117,7 +117,7 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     and `DeepSkyPlay` (`SkyPlay`; the count reads "cost of lit stars" on a bright-star sky, `sky.ts` `twistRules`
     says the rules before anything is lit, `SkyBoard` dashes a ring round a pre-lit star). Charting the Heart offers
     "Name the Heart": `HeartScreen` (route `heart`) takes the player's own name for it and a vote among the week's
-    `heartNames`; `StargazerApp` keeps both in memory per week (`hearts`), the week page shows the name on the Heart's
+    `heartNames` (or, before charting it, the preview's "Skip to naming" under the board); `StargazerApp` keeps both in memory per week (`hearts`), the week page shows the name on the Heart's
     row — nothing is saved and no votes are counted yet. Words in `deepSkyCopy.ts`.
   - **Deep Sky twists in the generator**: `GenOptions.clouds` /
     `bright` (a share of the stars, 0 = off, the default, so `DEFAULT_GEN` draws nothing new and the determinism

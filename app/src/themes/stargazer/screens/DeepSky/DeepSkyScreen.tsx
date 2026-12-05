@@ -47,7 +47,7 @@ export function DeepSkyScreen({ plan, heartName, today, offset, onWeek, onOpen, 
           ))}
         </ListCard>
       </Scroll>
-      <Note>Preview: every stop is open and nothing is saved. Skies are built on this device.</Note>
+      <Note>Preview: every stop is open, the Heart included (it can skip straight to naming). Nothing is saved; skies are built on this device.</Note>
     </DeskPage>
   );
 }
