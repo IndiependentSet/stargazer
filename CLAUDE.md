@@ -113,7 +113,8 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     else moved), and `reset`/`go` take an optional `lv` to start a sky with its pre-lit stars (Dim all keeps them).
     `useDeepSkyLevels` builds a stop's skies on the device (`generateAsync`, `SKY_TRIES` seeds each),
     `useDeepSkySession` is the `PlaySession` (no save; lights pre-lit stars when a sky arrives).
-    `screens/DeepSky/`: `DeepSkyScreen` (the week: system, star, headline, seven stops, other weeks, every stop open)
+    `screens/DeepSky/`: `DeepSkyScreen` (the week: system, star, headline, the six planets in a `Scroll` and the Heart in its own
+    card under them, always in view; other weeks, every stop open)
     and `DeepSkyPlay` (`SkyPlay`; the count reads "cost of lit stars" on a bright-star sky, `sky.ts` `twistRules`
     says the rules before anything is lit, `SkyBoard` dashes a ring round a pre-lit star). Charting the Heart offers
     "Name the Heart": `HeartScreen` (route `heart`) takes the player's own name for it and a vote among the week's

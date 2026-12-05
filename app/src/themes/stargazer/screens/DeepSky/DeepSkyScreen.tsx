@@ -23,9 +23,16 @@ interface Props {
 }
 
 /* Deep Sky's week: the star system the fleet reached on Monday, a planet a day and the Heart on Sunday, each with its
-   twists. A preview: every stop is open, other weeks can be looked at, and nothing is saved. */
+   twists. The Heart has its own card under the planets, so it stays in view however the list scrolls. A preview:
+   every stop is open, other weeks can be looked at, and nothing is saved. */
 export function DeepSkyScreen({ plan, heartName, today, offset, onWeek, onOpen, onBack }: Props) {
   const headline = TWIST_COPY[plan.headline];
+  const planets = plan.stops.filter(s => s.kind === 'planet'), heart = plan.stops.find(s => s.kind === 'heart');
+  const row = (stop: DeepSkyStop) => (
+    <ListRow key={stop.weekday} title={stopTitle(stop)} description={stopDetail(stop)}
+      badge={stop.day === today ? 'Today' : undefined} detail={stop.kind === 'heart' && heartName ? `“${heartName}”` : undefined}
+      icon={<Planet art={stopArt(stop)} size={36} />} onClick={() => onOpen(stop)} />
+  );
   return (
     <DeskPage active="tonight" tone="deep">
       <TopBar title="Deep Sky" onBack={onBack} backLabel="Tonight" />
@@ -39,15 +46,16 @@ export function DeepSkyScreen({ plan, heartName, today, offset, onWeek, onOpen, 
           <Button size="xs" kind="outline" onClick={() => onWeek(offset + 1)}>Week after ›</Button>
         </div>
       </div>
-      <Scroll label="The week's stops">
-        <ListCard>
-          {plan.stops.map(stop => (
-            <ListRow key={stop.weekday} title={stopTitle(stop)} description={stopDetail(stop)}
-              badge={stop.day === today ? 'Today' : undefined} detail={stop.kind === 'heart' && heartName ? `“${heartName}”` : undefined} icon={<Planet art={stopArt(stop)} size={36} />} onClick={() => onOpen(stop)} />
-          ))}
-        </ListCard>
+      <Scroll label="The week's planets">
+        <ListCard>{planets.map(row)}</ListCard>
       </Scroll>
-      <Note>Preview: every stop is open, the Heart included (it can skip straight to naming). Nothing is saved; skies are built on this device.</Note>
+      {heart && (
+        <section className={styles.heart} aria-label="The Heart">
+          <Eyebrow tone="soft">Sunday · the Heart</Eyebrow>
+          <ListCard>{row(heart)}</ListCard>
+        </section>
+      )}
+      <Note>Preview: every stop is open, the Heart included (it can skip straight to naming). Nothing is saved.</Note>
     </DeskPage>
   );
 }

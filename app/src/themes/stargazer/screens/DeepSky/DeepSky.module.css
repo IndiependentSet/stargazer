@@ -28,3 +28,6 @@
   .input { height: 44px; font-size: 18px; }
   .vote { height: 36px; }
 }
+
+/* the Heart's own card, kept in view under the scrolling planets */
+.heart { display: flex; flex-direction: column; gap: 6px; flex: none; }
