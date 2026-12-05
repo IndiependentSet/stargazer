@@ -4,7 +4,9 @@
 
    The week teaches, then tests: Monday to Wednesday each bring one main twist alone (Monday's is the week's headline,
    with some stars pre-lit as a warm-up), Thursday and Friday pair them up, Saturday is the hardest pair with no
-   take-backs, and Sunday's Heart is one big sky with every main twist the week used that can share a sky.
+   take-backs, and Sunday's Heart is one big sky with every main twist the week used that can share a sky. The headline
+   carries through: it is in Thursday's and Saturday's pairs and in the Heart whenever it can share a sky (the rover's
+   route never can).
 
    Weeks are planned against the ones before them so they don't feel the same: the headline never repeats the week
    before, and the whole week's twists (its signature) not within `lookback` weeks. When the twists on offer are too few
@@ -113,15 +115,19 @@ function draftTwists(rng: Rng, enabled: readonly Twist[]): Twist[][] {
   const mainPairs: Twist[][] = [];
   combinable.forEach((x, i) => combinable.slice(i + 1).forEach(y => { if (mainsPair(x, y)) mainPairs.push([x, y]); }));
   const pairs = [...mainPairs, ...(noUndo ? combinable.map(m => [m, 'noUndo' as Twist]) : [])];
-  const p1 = pairs.length ? pick(rng, pairs) : [pick(rng, mains)];
+  /* the headline carries through the week: Thursday's pair has it when any pair can, Friday's is another pair (with
+     or without it), Saturday's hardest pair has it when a pair of main twists can, and the Heart always starts from it */
+  const withA = (ps: Twist[][]) => ps.filter(p => p.includes(a));
+  const p1 = pairs.length ? pick(rng, withA(pairs).length ? withA(pairs) : pairs) : [pick(rng, mains)];
   const p2 = pairs.length ? pickOther(rng, pairs, p => sameSet(p, p1)) : [pickOther(rng, mains, t => p1.includes(t))];
-  const hardest = mainPairs.length ? pick(rng, mainPairs) : p2;
+  const hardest = mainPairs.length ? pick(rng, withA(mainPairs).length ? withA(mainPairs) : mainPairs) : p2;
   const p3 = noUndo ? [...hardest, 'noUndo' as Twist] : hardest;
 
-  /* the Heart: the week's main twists that can share one sky, the combinable ones first */
+  /* the Heart: the headline (when it can share a sky: the rover's route would leave a small Heart of its own), then the
+     week's other main twists that can share one sky, the combinable ones first */
   const used = [a, b, c, ...p1, ...p2, ...p3].filter(isMain);
   const heart: Twist[] = [];
-  for (const t of [...used.filter(combines), ...used.filter(t => !combines(t))])
+  for (const t of [...(combines(a) ? [a] : []), ...used.filter(combines), ...used.filter(t => !combines(t))])
     if (heart.length < HEART_TWISTS && !heart.includes(t) && heart.every(h => mainsPair(h, t))) heart.push(t);
 
   return [[a, ...(prelit ? ['prelit' as Twist] : [])], [b], [c], p1, p2, p3, heart].map(ordered);

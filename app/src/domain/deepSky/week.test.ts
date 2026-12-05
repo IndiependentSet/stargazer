@@ -58,6 +58,19 @@ describe('planWeek', () => {
     }
   });
 
+  it('carries the headline through the week: Thursday, Saturday and the Heart', () => {
+    for (const twists of [READY_TWISTS, ALL]) {
+      for (const w of year(twists)) {
+        const [, , , thu, , sat, heart] = w.stops;
+        /* the rover's route shares a sky with nothing, so its weeks can't carry it into a pair or the Heart */
+        if (w.headline === 'rover') { expect(heart.twists).not.toEqual(['rover']); continue; }
+        expect(thu.twists).toContain(w.headline);
+        expect(sat.twists).toContain(w.headline);
+        expect(heart.twists).toContain(w.headline);
+      }
+    }
+  });
+
   it('builds the Heart from main twists the week used that can share a sky', () => {
     for (const w of year(ALL)) {
       const heart = w.stops[6].twists, used = new Set(w.stops.slice(0, 6).flatMap(s => mains(s.twists)));

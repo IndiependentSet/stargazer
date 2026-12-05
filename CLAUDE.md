@@ -97,7 +97,8 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     modifier —; pre-lit stars — Monday's warm-up), with `ready` for what the generator can build today
     (`READY_TWISTS`; mirror and rover are not yet) and which mains pair. `week.ts` `planWeek(week, recent, options)`:
     Mon–Wed one main twist each (Monday's is the headline), Thu/Fri a pair, Sat the hardest pair + no take-backs, Sun
-    the Heart; sizes from `DAY_SHAPES` nudged by the star kind, capped at `MAX_LEVEL_NODES` and each twist's
+    the Heart; the headline carries through (Thursday's and Saturday's pairs and the Heart have it whenever it can share
+    a sky — the rover's route never can); sizes from `DAY_SHAPES` nudged by the star kind, capped at `MAX_LEVEL_NODES` and each twist's
     `maxStars`. Planned against the weeks before it: the headline never repeats the previous week, a week's
     `signature` not within `lookback` (8) weeks (fewest repeats wins when the catalogue is too small). Seeded per week,
     no clock. A published week will be stored, so changing the rules only reaches weeks to come.
