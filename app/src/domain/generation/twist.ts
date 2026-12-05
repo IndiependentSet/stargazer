@@ -89,10 +89,11 @@ export function twistSky(g: Shape, rng: Rng, req: TwistRequest): Twisted | Twist
   return { twist: { clouds: clouds.sort((a, b) => a - b), bright }, result: r };
 }
 
-/** The game can't play twisted skies yet: a schedule or pool rule that asks for one is refused (the playground may). */
+/** Twisted skies are Deep Sky's: a Tonight schedule or a pool rule that asks for one is refused (the playground and
+    Deep Sky may). */
 export function twistErrors(rules: readonly { path: string; options: Partial<GenOptions> }[]): string[] {
   return rules.flatMap(r => {
     const o = resolveOptions(r.options);
-    return (['clouds', 'bright'] as const).filter(k => o[k] > 0).map(k => `${r.path}.${k}: the game can't play Deep Sky twists yet`);
+    return (['clouds', 'bright'] as const).filter(k => o[k] > 0).map(k => `${r.path}.${k}: Deep Sky twists are only played in Deep Sky`);
   });
 }

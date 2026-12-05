@@ -36,7 +36,7 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const glowId = 'sg-glow' + uid, artId = 'sg-art' + uid;
   const sky = skyOf(level, placed, { box, tight: true });
-  const clouded = new Set(level.twist?.clouds), bright = new Set(level.twist?.bright);
+  const clouded = new Set(level.twist?.clouds), bright = new Set(level.twist?.bright), prelit = new Set(level.twist?.prelit);
   /* a clouded star can't be lit: its taps (and the loupe's) go nowhere */
   const tap = (i: number) => { if (!clouded.has(i)) onTapStar(i); };
   const at = (i: number | null) => (i == null ? null : sky.stars[i]);
@@ -107,6 +107,7 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
             <circle cx={n.x} cy={n.y} r={40 * s * size / n.size} fill={`url(#${glowId})`} />
             <path d={STAR_PATH} transform={`translate(${n.x} ${n.y}) scale(${s * size})`} className={styles.starShape} />
             {ring}
+            {prelit.has(n.i) && <circle cx={n.x} cy={n.y} r={(HALO_R + 2) * s * size} className={styles.prelitRing} strokeWidth={1.5 * s} strokeDasharray={`${3 * s} ${3 * s}`} data-prelit={n.i} />}
           </g>
         ) : (
           <g key={n.i}>
@@ -120,7 +121,7 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
       {sky.stars.map(n => (
         <circle key={'t' + n.i} className={styles.hit} cx={n.x} cy={n.y} r={sky.hit}
           role="button" tabIndex={-1} aria-pressed={n.lit} aria-disabled={clouded.has(n.i) || undefined}
-          aria-label={(clouded.has(n.i) ? 'Clouded star ' : bright.has(n.i) ? 'Bright star ' : 'Star ') + (n.i + 1)} onClick={() => tap(n.i)} />
+          aria-label={(clouded.has(n.i) ? 'Clouded star ' : prelit.has(n.i) ? 'Pre-lit star ' : bright.has(n.i) ? 'Bright star ' : 'Star ') + (n.i + 1)} onClick={() => tap(n.i)} />
       ))}
     </svg>
     {open && box && <Loupe artId={artId} touch={open} pick={pick || null} scale={s} ppu={ppu} board={box} />}

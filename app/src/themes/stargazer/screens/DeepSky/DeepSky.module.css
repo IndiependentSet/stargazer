@@ -1,0 +1,8 @@
+.head { display: flex; flex-direction: column; gap: 8px; }
+.system { margin: 0; font-family: var(--sg-font-heading); font-weight: 400; font-size: 30px; color: var(--sg-text); }
+.weeks { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.weekLabel { font-size: 13px; color: var(--sg-text-soft); }
+
+@media (max-height: 760px) {
+  .system { font-size: 24px; }
+}

@@ -1,4 +1,4 @@
-import { coveredEdges, isCleared } from '../../domain/cover';
+import { coverCost, coveredEdges, isCleared, isClouded, isFixed, prelitOf, starCost } from '../../domain/cover';
 import { keepBest, scoreRun } from '../../domain/scoring';
 import { SITE_COUNT } from '../../domain/sites';
 import type { Hint, HintTier, Level, SiteResult } from '../../domain/types';
@@ -35,8 +35,10 @@ export interface GameState {
 
 export type GameAction =
   | { type: 'tap'; node: number; lv: Level }
-  | { type: 'reset' }
-  | { type: 'go'; idx: number }
+  /** `lv`: the open level, when it may start with stars lit (Deep Sky's warm-up) */
+  | { type: 'reset'; lv?: Level | null }
+  /** `lv`: the level being opened, likewise */
+  | { type: 'go'; idx: number; lv?: Level | null }
   | { type: 'restart'; count: number }
   | { type: 'restore'; results: (SiteResult | null)[] }
   | { type: 'consult'; tier: HintTier; lv: Level }
@@ -45,17 +47,27 @@ export type GameAction =
   | { type: 'notice'; msg: string };
 
 export const REFUSED_MSG = 'PAYROLL SAYS NO — RECALL SOMEONE';
+/** a pre-lit star, or any lit star under no take-backs, was tapped */
+export const FIXED_MSG = 'THAT ONE STAYS';
 
 export const initialGameState = (count: number = SITE_COUNT): GameState => ({
   idx: 0, placed: [], results: Array(count).fill(null),
   hint: null, consulted: 0, msg: '', focus: 0, kbd: false, event: null,
 });
 
+/** what a level starts with lit: its pre-lit stars, or nothing */
+const start = (lv: Level | null | undefined): number[] => (lv ? [...prelitOf(lv)] : []);
+
 const nextSeq = (s: GameState) => (s.event ? s.event.seq + 1 : 1);
 
 function tap(s: GameState, lv: Level, node: number): GameState {
   const seq = nextSeq(s);
   const at = s.placed.indexOf(node);
+
+  /* a clouded star can't be lit: the tap does nothing at all */
+  if (at < 0 && isClouded(lv, node)) return s;
+  /* a pre-lit star, or anything lit with no take-backs, stays */
+  if (at >= 0 && isFixed(lv, node)) return { ...s, msg: FIXED_MSG, focus: node, event: { seq, kind: 'refused' } };
 
   /* tapping a cat sends it home */
   if (at >= 0) {
@@ -67,7 +79,8 @@ function tap(s: GameState, lv: Level, node: number): GameState {
     };
   }
   if (isCleared(lv, s.placed)) return s;
-  if (s.placed.length >= lv.k + OVER_PAR_ALLOWANCE) {
+  /* the budget is a cost: a bright star counts 2 (for a plain level, cost is the count) */
+  if (coverCost(lv, s.placed) + starCost(lv, node) > lv.k + OVER_PAR_ALLOWANCE) {
     return { ...s, msg: REFUSED_MSG, focus: node, event: { seq, kind: 'refused' } };
   }
 
@@ -79,7 +92,7 @@ function tap(s: GameState, lv: Level, node: number): GameState {
   if (!isCleared(lv, placed)) {
     return { ...base, event: { seq, kind: 'hired', node, count: placed.length, gained } };
   }
-  const run = scoreRun(lv, placed.length);
+  const run = scoreRun(lv, coverCost(lv, placed));
   const prev = s.results[s.idx];
   const results = s.results.slice();
   results[s.idx] = keepBest(prev, run);
@@ -94,10 +107,10 @@ export function gameReducer(s: GameState, a: GameAction): GameState {
     case 'tap':
       return tap(s, a.lv, a.node);
     case 'reset':
-      return { ...s, placed: [], hint: null, consulted: 0, msg: '', focus: 0, event: { seq: nextSeq(s), kind: 'reset' } };
+      return { ...s, placed: start(a.lv), hint: null, consulted: 0, msg: '', focus: 0, event: { seq: nextSeq(s), kind: 'reset' } };
     case 'go':
       if (!Number.isInteger(a.idx) || a.idx < 0 || a.idx >= s.results.length) return s;
-      return { ...s, idx: a.idx, placed: [], hint: null, consulted: 0, msg: '', focus: 0, event: { seq: nextSeq(s), kind: 'entered', idx: a.idx } };
+      return { ...s, idx: a.idx, placed: start(a.lv), hint: null, consulted: 0, msg: '', focus: 0, event: { seq: nextSeq(s), kind: 'entered', idx: a.idx } };
     case 'restart':
       /* keeps `seq` climbing so a consumer never mistakes the new run's first event for one it already handled */
       return { ...initialGameState(a.count), event: { seq: nextSeq(s), kind: 'entered', idx: 0 } };

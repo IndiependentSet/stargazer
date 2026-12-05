@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { isCleared } from '../../../domain/cover';
+import { coverCost, isCleared } from '../../../domain/cover';
 import { hintDarkMatching } from '../../../domain/hints';
 import { nearestInDirection } from '../../../domain/navigation';
 import { useBoxSize } from '../../../hooks/useBoxSize';
@@ -8,7 +8,7 @@ import { useWindowKey } from '../../../hooks/useWindowKey';
 import { audio } from '../../../game/audio/AudioService';
 import { useClearSaver } from '../../../game/hooks/useClearSaver';
 import { keyAction } from '../../../game/input/keymap';
-import { REFUSED_MSG, type GameEvent } from '../../../game/state/gameReducer';
+import { FIXED_MSG, REFUSED_MSG, type GameEvent } from '../../../game/state/gameReducer';
 import type { PlaySession } from '../../../game/session';
 import { SAVE_FAILED } from '../../../game/state/scoreCopy';
 import { Button } from '../kit/Button';
@@ -27,6 +27,8 @@ import { BIG_SKY, SCOPE_TIER, activeScope, darkLabel, scopeForKey, skyMessage, s
 import styles from './Stargazer.module.css';
 
 const OUT_OF_POWER = 'The telescope is out of power. Dim a star first.';
+const NO_TAKE_BACKS = 'No take-backs: a lit star stays lit. Dim all starts this sky over.';
+const STAYS_LIT = 'That star started lit, and it stays lit.';
 
 export interface PlayAction { label: string; onClick?: () => void; disabled?: boolean }
 
@@ -108,7 +110,7 @@ export function SkyPlay({ session, userId, locked = false, tone = 'night', activ
 
   const cleared = !!level && isCleared(level, state.placed);
   const act = () => { if (primary && !primary.disabled && primary.onClick) primary.onClick(); };
-  const reset = () => { dispatch({ type: 'reset' }); if (!locked) setPicked(null); };
+  const reset = () => { dispatch({ type: 'reset', lv: level }); if (!locked) setPicked(null); };
   const point = (s: Scope) => {
     if (!level || locked) return;
     if (s === 'count' && scope === 'count') { setPicked(null); return; }   // Count pressed again puts it away
@@ -146,7 +148,12 @@ export function SkyPlay({ session, userId, locked = false, tone = 'night', activ
      says a sideways phone shows it bigger */
   const compact = !!level && level.nodes.length >= BIG_SKY;
   const upright = useMediaQuery(UPRIGHT_PHONE);
-  const notice = state.msg === REFUSED_MSG ? OUT_OF_POWER : state.msg.startsWith(SAVE_FAILED) ? state.msg : '';
+  const notice = state.msg === REFUSED_MSG ? (level?.twist?.noUndo ? NO_TAKE_BACKS : OUT_OF_POWER)
+    : state.msg === FIXED_MSG ? (level?.twist?.noUndo ? NO_TAKE_BACKS : STAYS_LIT)
+    : state.msg.startsWith(SAVE_FAILED) ? state.msg : '';
+  /* par counts cost when a sky has bright stars (a plain sky's cost is its count) */
+  const costed = !!level?.twist?.bright.length;
+  const lit = level ? coverCost(level, state.placed) : state.placed.length;
   const msg = notice || (scope ? skyMessage(level, state.placed, state.hint, scope, '', { counted })
     : status || skyMessage(level, state.placed, state.hint, null, '', { turnHint: upright && compact }));
   const telescope = features.hints && <Telescope wide={wide} active={scope} onUse={point} />;
@@ -181,7 +188,7 @@ export function SkyPlay({ session, userId, locked = false, tone = 'night', activ
           <main className={styles.boardWide}>{board}</main>
           <aside className={styles.right}>
             <div className={styles.rightHead}><div className={styles.eyebrow}>{title}</div>{level && <ParPill par={level.k} />}</div>
-            <LitCount lit={state.placed.length} label={darkLabel(level, state.placed)} wide />
+            <LitCount lit={lit} costed={costed} label={darkLabel(level, state.placed)} wide />
             <div className={cx(styles.msg, styles.msgWide)} role="status">{msg}</div>
             {telescope}
             <div className={styles.actions}>
@@ -212,7 +219,7 @@ export function SkyPlay({ session, userId, locked = false, tone = 'night', activ
                 <button className={styles.icon} aria-label="Dim all" onClick={reset}><ResetIcon /></button>
               </div>
               <div className={styles.countRow}>
-                <LitCount lit={state.placed.length} label={darkLabel(level, state.placed)} wide={false} />
+                <LitCount lit={lit} costed={costed} label={darkLabel(level, state.placed)} wide={false} />
                 {level && <ParPill par={level.k} />}
               </div>
             </>

@@ -89,7 +89,7 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     `shapeKey` up to node order — an exact canonical labelling), `names.ts` (`nameIdeasFromSeed`: the seeded
     "The Silver Kite" name ideas; Tonight's `nameIdeas` in `copy.ts` wraps it), **`deepSky/`** (below), and the
     shared `types.ts`.
-  - **Deep Sky** (`src/domain/deepSky/`, plan only — no skies are built, no screen or table yet): a new star system
+  - **Deep Sky** (`src/domain/deepSky/`; a preview behind a build flag, no table yet): a new star system
     every Monday–Sunday week (`calendar.ts` `weekNumber`/`weekStart`/`mondayOf`/`weekdayOf`: weeks cut on Mondays, UTC,
     week 0 holds day 0), a planet a day (b–g, Monday's free) and the **Heart** on Sunday: one 36–40 star sky with the
     week's main twists that can share a sky, named by each player and voted on by the fleet from `heartNames`.
@@ -102,7 +102,21 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     `signature` not within `lookback` (8) weeks (fewest repeats wins when the catalogue is too small). Seeded per week,
     no clock. A published week will be stored, so changing the rules only reaches weeks to come.
     `app/tools/preview-deep-sky.ts` prints a year of weeks.
-  - **Deep Sky twists in the generator** (playground only — the game can't play them yet): `GenOptions.clouds` /
+  - **Deep Sky in the game** (preview only: `VITE_DEEP_SKY=true` at build time, `themes/stargazer/deepSkyOpen.ts`
+    `DEEP_SKY_OPEN`, adds a "Deep Sky" row to Tonight's "More ways to play"; off, nothing of it shows). `deepSky/levels.ts`
+    turns a planned stop into generator requests (`skySizes` spreads min..max over the stop's skies, `skyRequest` asks
+    for `TWIST_SHARE` clouds/bright, `skySeed` per week/day/sky/retry) and `withStopRules` adds what the generator
+    doesn't make: `LevelTwist.prelit` (the warm-up: about `PRELIT_SHARE` of the answer, never all of it) and
+    `LevelTwist.noUndo`. `previewWeek` plans a week against the 8 before it. The reducer plays every twist
+    (`gameReducer.ts`): a tap on a clouded star does nothing, a pre-lit star or any lit star under no take-backs is
+    refused (`FIXED_MSG`), the budget and `scoreRun` count `coverCost` (a plain sky's cost is its count, so nothing
+    else moved), and `reset`/`go` take an optional `lv` to start a sky with its pre-lit stars (Dim all keeps them).
+    `useDeepSkyLevels` builds a stop's skies on the device (`generateAsync`, `SKY_TRIES` seeds each),
+    `useDeepSkySession` is the `PlaySession` (no save; lights pre-lit stars when a sky arrives).
+    `screens/DeepSky/`: `DeepSkyScreen` (the week: system, star, headline, seven stops, other weeks, every stop open)
+    and `DeepSkyPlay` (`SkyPlay`; the count reads "cost of lit stars" on a bright-star sky, `sky.ts` `twistRules`
+    says the rules before anything is lit, `SkyBoard` dashes a ring round a pre-lit star). Words in `deepSkyCopy.ts`.
+  - **Deep Sky twists in the generator**: `GenOptions.clouds` /
     `bright` (a share of the stars, 0 = off, the default, so `DEFAULT_GEN` draws nothing new and the determinism
     snapshots hold). A twisted level carries `Level.twist` (`{ clouds, bright }`, node indices); with bright stars,
     `k` is a **cost** (a bright star counts 2) — `domain/cover.ts` `coverCost`/`starCost`/`isClouded`/`starWeights`.

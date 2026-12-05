@@ -50,11 +50,12 @@ export function SkyList({ skies, canOpen, onOpen }: { skies: SkyEntry[]; canOpen
 }
 
 /** The big lit count with what's still dark beside it. */
-export function LitCount({ lit, label, wide }: { lit: number; label: string; wide: boolean }) {
+/** `costed`: a sky with bright stars, where par is a cost, so the big number is what the lit stars cost */
+export function LitCount({ lit, label, wide, costed = false }: { lit: number; label: string; wide: boolean; costed?: boolean }) {
   return (
     <div className={styles.count}>
       <div className={wide ? styles.bigWide : styles.big}>{lit}</div>
-      <div className={wide ? styles.countTextWide : styles.countText}>{lit === 1 ? 'star' : 'stars'} lit<br /><span>{label}</span></div>
+      <div className={wide ? styles.countTextWide : styles.countText}>{costed ? 'cost of lit stars' : (lit === 1 ? 'star' : 'stars') + ' lit'}<br /><span>{label}</span></div>
     </div>
   );
 }

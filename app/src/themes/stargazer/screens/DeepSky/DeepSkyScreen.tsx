@@ -1,0 +1,51 @@
+import type { DeepSkyStop, DeepSkyWeek } from '../../../../domain/deepSky';
+import { Button } from '../../kit/Button';
+import { DeskPage } from '../../kit/DeskPage';
+import { ListCard, ListRow } from '../../kit/ListCard';
+import { Scroll } from '../../kit/Layout';
+import { Eyebrow, Note, TopBar } from '../../kit/Page';
+import { Planet } from '../../kit/Planet';
+import { nightDate } from '../../copy';
+import { STAR_COPY, TWIST_COPY, stopArt, stopDetail, stopTitle } from './deepSkyCopy';
+import styles from './DeepSky.module.css';
+
+interface Props {
+  plan: DeepSkyWeek;
+  /** today's puzzle day: its stop is marked */
+  today: number;
+  /** the week on show is this many weeks from this one (0 = this week) */
+  offset: number;
+  onWeek: (offset: number) => void;
+  onOpen: (stop: DeepSkyStop) => void;
+  onBack: () => void;
+}
+
+/* Deep Sky's week: the star system the fleet reached on Monday, a planet a day and the Heart on Sunday, each with its
+   twists. A preview: every stop is open, other weeks can be looked at, and nothing is saved. */
+export function DeepSkyScreen({ plan, today, offset, onWeek, onOpen, onBack }: Props) {
+  const headline = TWIST_COPY[plan.headline];
+  return (
+    <DeskPage active="tonight" tone="deep">
+      <TopBar title="Deep Sky" onBack={onBack} backLabel="Tonight" />
+      <div className={styles.head}>
+        <Eyebrow>Week of {nightDate(plan.firstDay)} · {STAR_COPY[plan.star]}</Eyebrow>
+        <h2 className={styles.system}>{plan.system}</h2>
+        <Note>This week is about <b>{headline.name.toLowerCase()}</b>: {headline.line} A planet a day, the Heart on Sunday.</Note>
+        <div className={styles.weeks}>
+          <Button size="xs" kind="outline" disabled={plan.week <= 0} onClick={() => onWeek(offset - 1)}>‹ Week before</Button>
+          <span className={styles.weekLabel}>{offset === 0 ? 'This week' : offset > 0 ? `${offset} ahead` : `${-offset} back`}</span>
+          <Button size="xs" kind="outline" onClick={() => onWeek(offset + 1)}>Week after ›</Button>
+        </div>
+      </div>
+      <Scroll label="The week's stops">
+        <ListCard>
+          {plan.stops.map(stop => (
+            <ListRow key={stop.weekday} title={stopTitle(stop)} description={stopDetail(stop)}
+              badge={stop.day === today ? 'Today' : undefined} icon={<Planet art={stopArt(stop)} size={36} />} onClick={() => onOpen(stop)} />
+          ))}
+        </ListCard>
+      </Scroll>
+      <Note>Preview: every stop is open and nothing is saved. Skies are built on this device.</Note>
+    </DeskPage>
+  );
+}

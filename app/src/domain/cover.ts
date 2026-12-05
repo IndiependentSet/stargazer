@@ -27,5 +27,11 @@ export function coverCost(lv: Pick<Level, 'twist'>, placed: Iterable<number>): n
   return total;
 }
 
+/** The stars a sky starts with lit (none for a plain level). */
+export const prelitOf = (lv: Pick<Level, 'twist'>): number[] => lv.twist?.prelit ?? [];
+
+/** A star the player can't dim: pre-lit, or anything lit under no take-backs. */
+export const isFixed = (lv: Pick<Level, 'twist'>, node: number): boolean => !!lv.twist?.noUndo || prelitOf(lv).includes(node);
+
 /** Every star's cost, as the solver takes it. */
 export const starWeights = (lv: Pick<Level, 'nodes' | 'twist'>): number[] => lv.nodes.map((_, i) => starCost(lv, i));

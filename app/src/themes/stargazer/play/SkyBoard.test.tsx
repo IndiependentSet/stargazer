@@ -157,8 +157,14 @@ describe('Deep Sky twists on the board', () => {
     rerender(<SkyBoard level={twisted} placed={[2]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
     expect(document.querySelector('[data-bright="2"]')).not.toBeNull();
   });
+  it('marks a pre-lit star once it is lit', () => {
+    const warm: Level = { ...path, twist: { clouds: [], bright: [], prelit: [1] } };
+    render(<SkyBoard level={warm} placed={[1]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
+    expect(document.querySelector('[data-prelit="1"]')).not.toBeNull();
+    expect(target(1).getAttribute('aria-label')).toBe('Pre-lit star 2');
+  });
   it('draws a plain sky as before', () => {
     render(<SkyBoard level={path} placed={[]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
-    expect(document.querySelector('[data-clouded], [data-bright]')).toBeNull();
+    expect(document.querySelector('[data-clouded], [data-bright], [data-prelit]')).toBeNull();
   });
 });

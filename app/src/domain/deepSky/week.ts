@@ -177,3 +177,10 @@ export function planWeeks(first: number, count: number, options: PlanOptions = {
   for (let w = first; w < first + count; w++) out.push(planWeek(w, out, options));
   return out.slice(recent.length);
 }
+
+/** One week as a preview plans it: against the `lookback` weeks before it, themselves planned in a row. The real chain
+    is whatever was published, so a preview may differ from what ships once weeks are stored. */
+export function previewWeek(week: number, lookback = 8): DeepSkyWeek {
+  const first = Math.max(0, week - lookback);
+  return planWeeks(first, week - first + 1, { lookback }).at(-1)!;
+}
