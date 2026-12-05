@@ -3,7 +3,7 @@ import { Button } from '../../kit/Button';
 import { DeskPage } from '../../kit/DeskPage';
 import { ListCard, ListRow } from '../../kit/ListCard';
 import { Scroll } from '../../kit/Layout';
-import { Eyebrow, Note, TopBar } from '../../kit/Page';
+import { Eyebrow, TopBar } from '../../kit/Page';
 import { Planet } from '../../kit/Planet';
 import { nightDate } from '../../copy';
 import { STAR_COPY, TWIST_COPY, stopArt, stopDetail, stopTitle } from './deepSkyCopy';
@@ -39,7 +39,7 @@ export function DeepSkyScreen({ plan, heartName, today, offset, onWeek, onOpen, 
       <div className={styles.head}>
         <Eyebrow>Week of {nightDate(plan.firstDay)} · {STAR_COPY[plan.star]}</Eyebrow>
         <h2 className={styles.system}>{plan.system}</h2>
-        <Note>This week is about <b>{headline.name.toLowerCase()}</b>: {headline.line} A planet a day, the Heart on Sunday.</Note>
+        <p className={styles.about}>This week is about <b>{headline.name.toLowerCase()}</b>: {headline.line}</p>
         <div className={styles.weeks}>
           <Button size="xs" kind="outline" disabled={plan.week <= 0} onClick={() => onWeek(offset - 1)}>‹ Week before</Button>
           <span className={styles.weekLabel}>{offset === 0 ? 'This week' : offset > 0 ? `${offset} ahead` : `${-offset} back`}</span>
@@ -55,7 +55,7 @@ export function DeepSkyScreen({ plan, heartName, today, offset, onWeek, onOpen, 
           <ListCard>{row(heart)}</ListCard>
         </section>
       )}
-      <Note>Preview: every stop is open, the Heart included (it can skip straight to naming). Nothing is saved.</Note>
+      <p className={styles.preview}>Preview: every stop is open, and the Heart can skip straight to naming. Nothing is saved.</p>
     </DeskPage>
   );
 }

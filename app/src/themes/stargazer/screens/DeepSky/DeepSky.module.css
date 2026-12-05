@@ -2,9 +2,14 @@
 .system { margin: 0; font-family: var(--sg-font-heading); font-weight: 400; font-size: 30px; color: var(--sg-text); }
 .weeks { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .weekLabel { font-size: 13px; color: var(--sg-text-soft); }
+.about { margin: 0; font-size: 14px; line-height: 1.4; color: var(--sg-text-soft); }
+.about b { color: var(--sg-text); }
+.preview { margin: 0; flex: none; font-size: 12px; line-height: 1.35; color: var(--sg-text-faint); text-align: center; }
 
 @media (max-height: 760px) {
+  .head { gap: 6px; }
   .system { font-size: 24px; }
+  .about { font-size: 13px; }
 }
 
 /* the Heart charted: naming it and the fleet's vote */
