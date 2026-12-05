@@ -1,4 +1,4 @@
-import { coveredEdges } from '../../../domain/cover';
+import { coverCost, coveredEdges, prelitOf } from '../../../domain/cover';
 import { rngFromSeed } from '../../../domain/rng';
 import type { Hint, HintTier, Level, SiteResult } from '../../../domain/types';
 import { skyLayout } from './warp';
@@ -172,6 +172,17 @@ export function countMessage(k: number, lit: number, n: number): string {
   return `${head}: you need at least ${plural(n, 'more star')}. Par may need more.`;
 }
 
+/** A Deep Sky sky's rules, said before the player lights anything. */
+export function twistRules(t: NonNullable<Level['twist']>): string {
+  const rules = [
+    t.clouds.length ? 'Clouded stars can’t be lit: light the stars beside them.' : '',
+    t.bright.length ? 'A bright star counts 2 towards par.' : '',
+    t.prelit?.length ? 'Some stars start lit, and stay lit.' : '',
+    t.noUndo ? 'No take-backs: a lit star stays lit.' : '',
+  ].filter(Boolean);
+  return rules.length ? rules.join(' ') : 'Tap a star to light it. Every line it touches will glow.';
+}
+
 /** The message panel: what the telescope found, a notice, or a nudge for where the sky stands. `turnHint`: a big sky on a
     phone held upright, where turning it sideways gives the board more room. `counted`: Count's marked lines. */
 export function skyMessage(lv: Level | null, placed: number[], hint: Hint | null, scope: Scope | null, notice: string,
@@ -179,12 +190,15 @@ export function skyMessage(lv: Level | null, placed: number[], hint: Hint | null
   if (!lv) return 'Scanning the sky…';
   if (notice) return notice;
   const dark = lv.edges.length - coveredEdges(lv, placed).size;
-  if (scope === 'count' && counted && dark) return countMessage(lv.k, placed.length, counted.length);
+  if (scope === 'count' && counted && dark) return countMessage(lv.k, coverCost(lv, placed), counted.length);
   if (scope === 'spot' && hint?.kind === 'reveal') return 'The ringed star is part of a par answer.';
   if (scope === 'sweep' && dark) return `${plural(dark, 'dark line')} highlighted. Each needs a lit star at one end.`;
+  if (lv.twist && placed.length === prelitOf(lv).length) return twistRules(lv.twist);
   if (!placed.length) return turnHint ? 'Turn your phone sideways for a bigger sky.' : 'Tap a star to light it. Every line it touches will glow.';
   if (dark) return `${plural(dark, 'line')} still dark. Light a star at either end.`;
-  if (placed.length > lv.k) return `The whole figure shows. Par is ${lv.k}. Can you dim one and still show it all?`;
+  if (coverCost(lv, placed) > lv.k) return lv.twist?.noUndo
+    ? `The whole figure shows, over par (${lv.k}). With no take-backs, Dim all starts this sky over.`
+    : `The whole figure shows. Par is ${lv.k}. Can you dim one and still show it all?`;
   return 'Par. The figure is complete and the sky is ready to chart.';
 }
 

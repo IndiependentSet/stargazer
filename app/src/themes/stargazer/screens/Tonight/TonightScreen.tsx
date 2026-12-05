@@ -42,6 +42,8 @@ interface Props {
   voyage: ModeCard & { art: string };
   rush: ModeCard;
   duel: ModeCard;
+  /** Deep Sky's preview, only in a build that opens it (deepSkyOpen.ts) */
+  deepSky?: ModeCard;
   /** where the player stands on tonight's board, once a sky is charted; null otherwise */
   place?: Place | null;
   onBoard?: () => void;
@@ -93,6 +95,7 @@ function NightCard({ day, tonight, skies, preview, onContinue, wide }: Pick<Prop
 
 const iconFor = (p: Props, size: number) => ({
   voyage: <Planet art={p.voyage.art} size={size} />,
+  deepSky: <Planet art="neptune" size={size} />,
   rush: <span className={cx(styles.badge, styles.badgeMars)} style={{ '--badge': size + 'px' } as CSSProperties}><BoltIcon size={size * .5} /></span>,
   duel: <span className={cx(styles.badge, styles.badgeMint)} style={{ '--badge': size + 'px' } as CSSProperties}><SwordsIcon size={size * .5} /></span>,
 });
@@ -100,14 +103,17 @@ const iconFor = (p: Props, size: number) => ({
 /** The three other ways to play, as one list. `wide` swaps the chevrons for the action labels and enlarges the icons. */
 function MoreWays({ p, wide }: { p: Props; wide: boolean }) {
   const icons = iconFor(p, wide ? 44 : 36);
-  const row = (key: 'voyage' | 'rush' | 'duel', title: string, tone: 'gold' | 'mars' | 'mint') => (
-    <ListRow title={title} description={p[key].detail} badge={p[key].badge ?? undefined} icon={icons[key]}
-      action={wide && !p[key].badge ? p[key].action : undefined} actionTone={tone} onClick={p[key].onOpen} />
-  );
+  const row = (key: 'voyage' | 'rush' | 'duel' | 'deepSky', title: string, tone: 'gold' | 'mars' | 'mint') => {
+    const card = p[key];
+    return card && (
+      <ListRow title={title} description={card.detail} badge={card.badge ?? undefined} icon={icons[key]}
+        action={wide && !card.badge ? card.action : undefined} actionTone={tone} onClick={card.onOpen} />
+    );
+  };
   return (
     <section className={styles.ways}>
       <Eyebrow tone="soft">More ways to play</Eyebrow>
-      <ListCard>{row('voyage', 'Voyage', 'gold')}{row('rush', 'Meteor Rush', 'mars')}{row('duel', 'Star Duel', 'mint')}</ListCard>
+      <ListCard>{row('deepSky', 'Deep Sky', 'mint')}{row('voyage', 'Voyage', 'gold')}{row('rush', 'Meteor Rush', 'mars')}{row('duel', 'Star Duel', 'mint')}</ListCard>
     </section>
   );
 }
