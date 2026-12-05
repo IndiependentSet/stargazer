@@ -11,6 +11,8 @@ import styles from './DeepSky.module.css';
 
 interface Props {
   plan: DeepSkyWeek;
+  /** what the player called this week's Heart, once they have */
+  heartName?: string | null;
   /** today's puzzle day: its stop is marked */
   today: number;
   /** the week on show is this many weeks from this one (0 = this week) */
@@ -22,7 +24,7 @@ interface Props {
 
 /* Deep Sky's week: the star system the fleet reached on Monday, a planet a day and the Heart on Sunday, each with its
    twists. A preview: every stop is open, other weeks can be looked at, and nothing is saved. */
-export function DeepSkyScreen({ plan, today, offset, onWeek, onOpen, onBack }: Props) {
+export function DeepSkyScreen({ plan, heartName, today, offset, onWeek, onOpen, onBack }: Props) {
   const headline = TWIST_COPY[plan.headline];
   return (
     <DeskPage active="tonight" tone="deep">
@@ -41,7 +43,7 @@ export function DeepSkyScreen({ plan, today, offset, onWeek, onOpen, onBack }: P
         <ListCard>
           {plan.stops.map(stop => (
             <ListRow key={stop.weekday} title={stopTitle(stop)} description={stopDetail(stop)}
-              badge={stop.day === today ? 'Today' : undefined} icon={<Planet art={stopArt(stop)} size={36} />} onClick={() => onOpen(stop)} />
+              badge={stop.day === today ? 'Today' : undefined} detail={stop.kind === 'heart' && heartName ? `“${heartName}”` : undefined} icon={<Planet art={stopArt(stop)} size={36} />} onClick={() => onOpen(stop)} />
           ))}
         </ListCard>
       </Scroll>

@@ -22,6 +22,8 @@ import { weekNumber } from '../../domain/calendar';
 import { DEEP_SKY_OPEN } from './deepSkyOpen';
 import { DeepSkyPlay } from './screens/DeepSky/DeepSkyPlay';
 import { DeepSkyScreen } from './screens/DeepSky/DeepSkyScreen';
+import { HeartScreen, type HeartChoice } from './screens/DeepSky/HeartScreen';
+import type { Level } from '../../domain/types';
 import { twistNames } from './screens/DeepSky/deepSkyCopy';
 import { DuelLobby } from './screens/Duel/DuelLobby';
 import { DuelScreen } from './screens/Duel/DuelScreen';
@@ -37,7 +39,7 @@ import { VoyagePlay } from './screens/Voyage/VoyagePlay';
 import { VoyageScreen } from './screens/Voyage/VoyageScreen';
 import { VoyageTransit } from './screens/Voyage/VoyageTransit';
 
-type Route = 'tonight' | 'sky' | 'charted' | 'atlas' | 'me' | 'voyage' | 'voyagePlay' | 'rush' | 'duel' | 'duelPlay' | 'board' | 'stats' | 'deepSky' | 'deepSkyPlay';
+type Route = 'tonight' | 'sky' | 'charted' | 'atlas' | 'me' | 'voyage' | 'voyagePlay' | 'rush' | 'duel' | 'duelPlay' | 'board' | 'stats' | 'deepSky' | 'deepSkyPlay' | 'heart';
 
 /** what Back reads on a board page opened from each page */
 const BACK_LABEL: Partial<Record<Route, string>> = { tonight: 'Tonight', charted: 'Night charted', voyage: 'Voyage', duel: 'Star Duel', stats: 'Stats' };
@@ -64,6 +66,9 @@ export function StargazerApp({ app, onSecret }: Props) {
   /** Deep Sky's preview: which week is on show (weeks from this one) and the stop being played */
   const [deepOffset, setDeepOffset] = useState(0);
   const [deepStop, setDeepStop] = useState<DeepSkyStop | null>(null);
+  /** the Heart just charted, and what the player named and voted for each week's (in memory: a preview saves nothing) */
+  const [heartFigure, setHeartFigure] = useState<Level | null>(null);
+  const [hearts, setHearts] = useState<Record<number, HeartChoice>>({});
   const [boardAt, setBoardAt] = useState<{ kinds: BoardKind[]; from: Route }>({ kinds: ['night', 'week', 'alltime'], from: 'tonight' });
   const openBoard = (kinds: BoardKind[], from: Route) => { setBoardAt({ kinds, from }); setRoute('board'); };
   const challenger = useChallenge();
@@ -163,13 +168,23 @@ export function StargazerApp({ app, onSecret }: Props) {
       case 'deepSky':
         if (!deepPlan) break;
         return (
-          <DeepSkyScreen plan={deepPlan} today={day} offset={deepOffset} onWeek={setDeepOffset}
+          <DeepSkyScreen plan={deepPlan} heartName={hearts[deepWeek]?.name} today={day} offset={deepOffset} onWeek={setDeepOffset}
             onOpen={stop => { setDeepStop(stop); setRoute('deepSkyPlay'); }} onBack={() => setRoute('tonight')} />
         );
 
       case 'deepSkyPlay':
         if (!deepPlan || !deepStop) break;
-        return <DeepSkyPlay key={deepWeek + ':' + deepStop.weekday} week={deepWeek} stop={deepStop} onBack={() => setRoute('deepSky')} />;
+        return (
+          <DeepSkyPlay key={deepWeek + ':' + deepStop.weekday} week={deepWeek} stop={deepStop} onBack={() => setRoute('deepSky')}
+            onHeartCharted={figure => { setHeartFigure(figure); setRoute('heart'); }} />
+        );
+
+      case 'heart':
+        if (!deepPlan || !heartFigure) break;
+        return (
+          <HeartScreen plan={deepPlan} figure={heartFigure} choice={hearts[deepWeek] ?? null}
+            onSave={choice => setHearts(h => ({ ...h, [deepWeek]: choice }))} onBack={() => setRoute('deepSky')} />
+        );
 
       case 'rush':
         return <RushScreen userId={userId} best={survivalBest} onFinish={finishSurvival} onSignIn={signIn} onBack={() => setRoute('tonight')} />;

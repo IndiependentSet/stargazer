@@ -6,3 +6,25 @@
 @media (max-height: 760px) {
   .system { font-size: 24px; }
 }
+
+/* the Heart charted: naming it and the fleet's vote */
+.heartTitle { margin: 0; font-family: var(--sg-font-heading); font-weight: 400; font-size: 34px; line-height: 1.04; color: var(--sg-cream); }
+.naming { display: flex; flex-direction: column; gap: 8px; }
+.label { font-size: 13px; font-weight: 800; color: var(--sg-text-soft); }
+.input {
+  height: 50px; box-sizing: border-box; border-radius: 999px; padding: 0 20px; outline: none;
+  background: var(--sg-well); border: 2px solid var(--sg-gold-dim);
+  color: var(--sg-cream); font: 400 20px var(--sg-font-heading); caret-color: var(--sg-gold);
+}
+.input:focus { border-color: var(--sg-gold); }
+.vote {
+  height: 42px; border-radius: 999px; padding: 0 18px; text-align: left; cursor: pointer;
+  background: var(--sg-card); border: 2px solid var(--sg-divider); color: var(--sg-text); font: 700 15px var(--sg-font-body);
+}
+.voted { border-color: var(--sg-mint); color: var(--sg-mint); }
+
+@media (max-height: 760px) {
+  .heartTitle { font-size: 26px; }
+  .input { height: 44px; font-size: 18px; }
+  .vote { height: 36px; }
+}
