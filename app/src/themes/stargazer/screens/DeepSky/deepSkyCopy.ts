@@ -1,5 +1,5 @@
 /* Deep Sky's words: the twists, the stars, the days. */
-import type { DeepSkyStop, StarKind, Twist } from '../../../../domain/deepSky';
+import type { DeepSkyStop, DeepSkyWeek, StarKind, Twist } from '../../../../domain/deepSky';
 
 export const TWIST_COPY: Record<Twist, { name: string; line: string }> = {
   clouds: { name: 'Clouds', line: 'Clouded stars can’t be lit: light the stars beside them.' },
@@ -33,3 +33,18 @@ export const stopDetail = (stop: DeepSkyStop): string => {
   const size = min === max || stop.skies === 1 ? `${max} stars` : `${min}–${max} stars`;
   return `${twistNames(stop.twists)} · ${stop.skies === 1 ? 'one sky' : `${stop.skies} skies`}, ${size}`;
 };
+
+/** "Mon, Thu, Sat and Sun" */
+const listOf = (items: readonly string[]): string =>
+  items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+
+/** What a week holds, said plainly: the headline is the twist that runs through it, not the only one. `days` are the
+    days it is in; `also` names every other twist the week brings (the warm-up aside, which is Monday's own). */
+export function weekSummary(plan: Pick<DeepSkyWeek, 'headline' | 'stops'>): { headline: string; line: string; days: string; also: string } {
+  const days = plan.stops.filter(s => s.twists.includes(plan.headline)).map(s => WEEKDAYS[s.weekday]);
+  const others = [...new Set(plan.stops.flatMap(s => s.twists))].filter(t => t !== plan.headline && t !== 'prelit');
+  return {
+    headline: TWIST_COPY[plan.headline].name, line: TWIST_COPY[plan.headline].line,
+    days: listOf(days), also: listOf(others.map(t => TWIST_COPY[t].name.toLowerCase())),
+  };
+}

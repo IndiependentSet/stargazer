@@ -6,7 +6,7 @@ import { Scroll } from '../../kit/Layout';
 import { Eyebrow, TopBar } from '../../kit/Page';
 import { Planet } from '../../kit/Planet';
 import { nightDate } from '../../copy';
-import { STAR_COPY, TWIST_COPY, stopArt, stopDetail, stopTitle } from './deepSkyCopy';
+import { STAR_COPY, stopArt, stopDetail, stopTitle, weekSummary } from './deepSkyCopy';
 import styles from './DeepSky.module.css';
 
 interface Props {
@@ -26,7 +26,7 @@ interface Props {
    twists. The Heart has its own card under the planets, so it stays in view however the list scrolls. A preview:
    every stop is open, other weeks can be looked at, and nothing is saved. */
 export function DeepSkyScreen({ plan, heartName, today, offset, onWeek, onOpen, onBack }: Props) {
-  const headline = TWIST_COPY[plan.headline];
+  const week = weekSummary(plan);
   const planets = plan.stops.filter(s => s.kind === 'planet'), heart = plan.stops.find(s => s.kind === 'heart');
   const row = (stop: DeepSkyStop) => (
     <ListRow key={stop.weekday} title={stopTitle(stop)} description={stopDetail(stop)}
@@ -39,7 +39,10 @@ export function DeepSkyScreen({ plan, heartName, today, offset, onWeek, onOpen, 
       <div className={styles.head}>
         <Eyebrow>Week of {nightDate(plan.firstDay)} · {STAR_COPY[plan.star]}</Eyebrow>
         <h2 className={styles.system}>{plan.system}</h2>
-        <p className={styles.about}>This week is about <b>{headline.name.toLowerCase()}</b>: {headline.line}</p>
+        <p className={styles.about}>
+          Running through the week: <b>{week.headline.toLowerCase()}</b> ({week.days}). {week.line}
+          {week.also && <> Also this week: {week.also}.</>}
+        </p>
         <div className={styles.weeks}>
           <Button size="xs" kind="outline" disabled={plan.week <= 0} onClick={() => onWeek(offset - 1)}>‹ Week before</Button>
           <span className={styles.weekLabel}>{offset === 0 ? 'This week' : offset > 0 ? `${offset} ahead` : `${-offset} back`}</span>
