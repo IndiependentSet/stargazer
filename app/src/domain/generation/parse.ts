@@ -36,7 +36,7 @@ class Reader {
 }
 
 const INT_OPTIONS = ['maxDegree', 'minDegree', 'girth', 'maxOptima', 'minBoundGap', 'attempts', 'repairs', 'budgetMs', 'solverCap'] as const;
-const REAL_OPTIONS = ['reach', 'clearance', 'density', 'spread', 'lengthBias'] as const;
+const REAL_OPTIONS = ['reach', 'clearance', 'density', 'spread', 'lengthBias', 'clouds', 'bright'] as const;
 const BOOL_OPTIONS = ['crossings', 'matchStars', 'greedyMustFail', 'clock'] as const;
 const OPTION_KEYS = [...INT_OPTIONS, ...REAL_OPTIONS, ...BOOL_OPTIONS, 'strategy', 'menu', 'extraEdges'] as const;
 

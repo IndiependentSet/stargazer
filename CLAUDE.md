@@ -86,8 +86,63 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     `ranking.ts` (the shape of a leaderboard — `BoardKind`, `Board`, `windowOf`, `placeText` —; the ordering itself is SQL's),
     `graphStats.ts` and `graphIdentity.ts` (when
     two levels are the same: `drawingKey` up to moving/rotating/mirroring,
-    `shapeKey` up to node order — an exact canonical labelling), and the
+    `shapeKey` up to node order — an exact canonical labelling), `names.ts` (`nameIdeasFromSeed`: the seeded
+    "The Silver Kite" name ideas; Tonight's `nameIdeas` in `copy.ts` wraps it), **`deepSky/`** (below), and the
     shared `types.ts`.
+  - **Deep Sky** (`src/domain/deepSky/`; a preview behind a build flag, no table yet): a new star system
+    every Monday–Sunday week (`calendar.ts` `weekNumber`/`weekStart`/`mondayOf`/`weekdayOf`: weeks cut on Mondays, UTC,
+    week 0 holds day 0), a planet a day (b–g, Monday's free) and the **Heart** on Sunday: one 36–40 star sky with the
+    week's main twists that can share a sky, named by each player and voted on by the fleet from `heartNames`.
+    `twists.ts` is the catalogue (clouds, bright stars, mirror stars, the rover's route — main —; no take-backs — a
+    modifier —; pre-lit stars — Monday's warm-up), with `ready` for what the generator can build today
+    (`READY_TWISTS`; mirror and rover are not yet) and which mains pair. `week.ts` `planWeek(week, recent, options)`:
+    Mon–Wed one main twist each (Monday's is the headline), Thu/Fri a pair, Sat the hardest pair + no take-backs, Sun
+    the Heart; the headline carries through (Thursday's and Saturday's pairs and the Heart have it whenever it can share
+    a sky — the rover's route never can); sizes from `DAY_SHAPES` nudged by the star kind, capped at `MAX_LEVEL_NODES` and each twist's
+    `maxStars`. Planned against the weeks before it: the headline never repeats the previous week, a week's
+    `signature` not within `lookback` (8) weeks (fewest repeats wins when the catalogue is too small). Seeded per week,
+    no clock. A published week will be stored, so changing the rules only reaches weeks to come.
+    `app/tools/preview-deep-sky.ts` prints a year of weeks.
+  - **Deep Sky in the game** (preview only: `VITE_DEEP_SKY=true` at build time, `themes/stargazer/deepSkyOpen.ts`
+    `DEEP_SKY_OPEN`, adds a "Deep Sky" row to Tonight's "More ways to play"; off, nothing of it shows). `deepSky/levels.ts`
+    turns a planned stop into generator requests (`skySizes` spreads min..max over the stop's skies, `skyRequest` asks
+    for `TWIST_SHARE` clouds/bright with the generator's clock off — attempt-limited, so every device builds the same sky —,
+    `skySeed` per week/day/sky/retry) and `withStopRules` adds what the generator
+    doesn't make: `LevelTwist.prelit` (the warm-up: about `PRELIT_SHARE` of the answer, never all of it) and
+    `LevelTwist.noUndo`. `previewWeek` plans a week against the 8 before it. The reducer plays every twist
+    (`gameReducer.ts`): a tap on a clouded star does nothing, a pre-lit star or any lit star under no take-backs is
+    refused (`FIXED_MSG`), the budget and `scoreRun` count `coverCost` (a plain sky's cost is its count, so nothing
+    else moved), and `reset`/`go` take an optional `lv` to start a sky with its pre-lit stars (Dim all keeps them).
+    `useDeepSkyLevels` builds a stop's skies on the device (`generateAsync`, `SKY_TRIES` seeds each),
+    `useDeepSkySession` is the `PlaySession` (no save; lights pre-lit stars when a sky arrives).
+    `screens/DeepSky/`: `DeepSkyScreen` (the week: system, star, `weekSummary` — the headline as the twist running through the
+    week, the days it is in, and the week's other twists, so it never reads as the only one —, the six planets in a `Scroll` and the Heart in its own
+    card under them, always in view; other weeks, every stop open)
+    and `DeepSkyPlay` (`SkyPlay`; the count reads "cost of lit stars" on a bright-star sky, `sky.ts` `twistRules`
+    says the rules before anything is lit, `SkyBoard` dashes a ring round a pre-lit star). Charting the Heart offers
+    "Name the Heart": `HeartScreen` (route `heart`) takes the player's own name for it and a vote among the week's
+    `heartNames` (or, before charting it, the preview's "Skip to naming" under the board); `StargazerApp` keeps both in memory per week (`hearts`), the week page shows the name on the Heart's
+    row — nothing is saved and no votes are counted yet. Words in `deepSkyCopy.ts`.
+  - **Deep Sky twists in the generator**: `GenOptions.clouds` /
+    `bright` (a share of the stars, 0 = off, the default, so `DEFAULT_GEN` draws nothing new and the determinism
+    snapshots hold). A twisted level carries `Level.twist` (`{ clouds, bright }`, node indices); with bright stars,
+    `k` is a **cost** (a bright star counts 2) — `domain/cover.ts` `coverCost`/`starCost`/`isClouded`/`starWeights`.
+    `solve(g, cap, { clouds, weight })` is the weighted solver with clouded stars kept out of every cover (no twist =
+    the plain search, visit for visit). `generation/twist.ts` `twistSky` places them and uses them to **break ties**:
+    a cloud only ever goes on a star outside the best cover (so clouds never share a line and the answer stays
+    valid), and brightening such a star only makes its rivals dearer, so it clouds/brightens a star a rival answer
+    uses until one answer is left; a bright-star sky whose answer lights no bright star is refused ("twist").
+    **Clouds are spent sparingly**: a cloud gives its neighbours away (they must be lit), so `clouds` is a cap, not a
+    quota — a cloud only goes where it breaks a tie, on the tied star with the fewest lines, and a cloud sky that needed
+    none is refused. A clouded sky is **rated by what the clouds leave** (`afterClouds`: the clouded stars and their
+    neighbours taken out) and must be at least the difficulty asked for (`stars` is that rating). Measured before this,
+    15% clouds gave ~60% of the answer away and left a 1–2 star puzzle; now 1–3 clouds give ~25–35% and the rest rates
+    as asked (2 stars mid-size, mostly 3 from 28). A
+    twisted sky is grown at full size and never repaired, and the greedy and bound filters are skipped (they measure the
+    plain puzzle). `twistErrors` makes `gameRuleErrors` and `curveRuleErrors` refuse either twist
+    for Tonight and the pools. The playground's *Deep Sky twists* section turns them on; `SkyBoard` draws a cloud
+    over a clouded star (its taps do nothing) and a gold ring on a bigger bright star, the schematic hatches clouds
+    and rings bright stars, and the play bar reads "Cost" against par.
   - `src/services/` — `supabase/client.ts`, `result.ts` (`Result<T>`),
     `logger.ts`, one repository per aggregate in `repositories/`, and
     `auth/` (`AuthProvider` + `useAuth`: the app's single session source;
@@ -299,6 +354,12 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     most common graphs, each loadable by seed); finished sweeps collect in a
     **Compare runs** table (in memory only) so strategies and settings can be
     read side by side.
+    **Open to anyone, by build flag**: `VITE_OPEN_PLAYGROUND=true` (`.env.local` or the host's settings; `app/admin/openPlayground.ts`
+    `PLAYGROUND_OPEN`, never a URL flag) renders it through `AdminPage open` — no sign-in, no `AdminGate`, no nav, a "Nothing is
+    saved" note — and without the recipes (`PlaygroundScreen recipes={false}`, `useRecipes(false)` never asks), so gameplay
+    changes can be tried with no database. Safe: it generates on the device and writes nothing. With no Supabase settings at
+    all, `services/supabase/client.ts` points at an unresolvable host instead of throwing, so the app still loads (reads fail
+    fast, as offline).
     Settings live only in the URL hash; its control ranges and site presets
     come from `OPTION_LIMITS` and `DEFAULT_SCHEDULE`. A **Generate | Draw by hand** switch swaps the settings
     for the sky editor (`DrawStage`; the drawing rides in the hash as `sky=`, `drawHash.ts`), play-testable as

@@ -12,7 +12,7 @@ export type Weights = Record<GadgetName, number>;
 const PASSED = [
   'strategy', 'maxDegree', 'minDegree', 'reach', 'clearance', 'crossings',
   'density', 'spread', 'lengthBias', 'girth', 'maxOptima', 'greedyMustFail', 'minBoundGap', 'matchStars',
-  'extraEdges', 'attempts', 'repairs', 'budgetMs', 'solverCap', 'clock',
+  'extraEdges', 'attempts', 'repairs', 'budgetMs', 'solverCap', 'clock', 'clouds', 'bright',
 ] as const satisfies readonly (keyof GenOptions)[];
 type Passed = Pick<GenOptions, (typeof PASSED)[number]>;
 

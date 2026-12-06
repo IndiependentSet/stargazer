@@ -73,6 +73,9 @@
 .inSol { fill: var(--sg-gold); stroke: var(--sg-cream); stroke-width: 3; }
 .outSol { stroke: var(--sg-next-ring); }
 .inAlt { fill: none; stroke: var(--sg-mint); stroke-width: 3; stroke-dasharray: 6 5; }
+/* Deep Sky's twists */
+.bright { fill: none; stroke: var(--sg-gold-dim); stroke-width: 4; }
+.clouded { fill: var(--sg-well); stroke: var(--sg-text-faint); stroke-dasharray: 4 4; }
 .notAlt { fill: none; stroke: var(--sg-mint); stroke-width: 2; stroke-dasharray: 1 4; stroke-linecap: round; }
 .playable g { cursor: pointer; }
 .hit { fill: transparent; }

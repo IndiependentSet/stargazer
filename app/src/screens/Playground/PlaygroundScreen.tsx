@@ -8,7 +8,7 @@ import { generateStatus } from './generateStatus';
 import { Info } from './Info';
 import { OptimaStepper } from './OptimaStepper';
 import { decodeParams, encodeParams, paramsReducer, toGenOptions } from './params';
-import { playStatus } from './play';
+import { lightable, playStatus } from './play';
 import { PlayBar } from './PlayBar';
 import { PlayPreview } from './PlayPreview';
 import { SchematicView, type LabelMode } from './SchematicView';
@@ -29,8 +29,9 @@ type View = 'schematic' | 'sky';
 /* UI-only randomness: picking the next seed, never inside generation */
 const randomSeed = () => Math.floor(Math.random() * 1e6);
 
-/** Admin-only: bend the level generator's rules and see what comes out. */
-export function PlaygroundScreen() {
+/** Bend the level generator's rules and see what comes out. Admin-only, unless the playground is opened to anyone
+    (then `recipes` is off: they live in the database). */
+export function PlaygroundScreen({ recipes: withRecipes = true }: { recipes?: boolean } = {}) {
   const [params, dispatch] = useReducer(paramsReducer, undefined, () => decodeParams(window.location.hash));
   /* generate a sky from the settings, or draw one by hand */
   const [drawing, setDrawing] = useState(() => readDrawing(window.location.hash));
@@ -44,7 +45,7 @@ export function PlaygroundScreen() {
   const [altPick, setAltPick] = useState({ key: '', idx: 0 });
   const [labels, setLabels] = useState<LabelMode>('degree');
   const { generate, running, stale, outcome, error, wallMs, outcomeKey } = useGenerator(params);
-  const recipes = useRecipes();
+  const recipes = useRecipes(withRecipes);
   /* asking for a new seed or a swept one is asking to see it, so those run at once; every other edit waits for Generate */
   const showSeed = (patch: { seed: number; clock?: boolean }) => {
     dispatch({ type: 'set', patch });
@@ -68,7 +69,7 @@ export function PlaygroundScreen() {
   /* play-testing works in both views; "solution" shows the answer instead */
   const play = usePlacement(outcomeKey);
   const shown = level && showSol ? level.sol : play.placed;
-  const onTapNode = showSol ? undefined : play.toggle;
+  const onTapNode = showSol || !level ? undefined : (node: number) => { if (lightable(level, node)) play.toggle(node); };
   const alts = outcome?.alts ?? [];
   const altIdx = altPick.key === outcomeKey ? Math.min(altPick.idx, Math.max(0, alts.length - 1)) : 0;
 
@@ -101,7 +102,7 @@ export function PlaygroundScreen() {
         </div>
       ) : <div className={styles.layout}>
         <div className={styles.side}>
-          <RecipeBar options={toGenOptions(params)} recipes={recipes} range={null} onApply={shape => dispatch({ type: 'shape', shape })} />
+          {withRecipes && <RecipeBar options={toGenOptions(params)} recipes={recipes} range={null} onApply={shape => dispatch({ type: 'shape', shape })} />}
           <ParamsPanel p={params} dispatch={dispatch} onReroll={reroll} />
         </div>
         <main className={styles.main}>

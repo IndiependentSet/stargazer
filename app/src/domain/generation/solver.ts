@@ -20,17 +20,29 @@ export interface SolveResult {
   visits: number;
 }
 
+/** Deep Sky's twists as the solver sees them: stars that can't be lit, and what each star costs (default 1). */
+export interface SolveTwist {
+  clouds?: readonly number[];
+  weight?: readonly number[];
+}
+
 /* ---------- exact solver: minimum cover + how many optimal solutions ---------- */
-export function solve(g: Shape, cap = 600000): SolveResult {
+/** The cheapest cover (with no twist, the smallest), how many there are, and the first few others. A clouded star is
+    never in a cover, so every star next to one is in all of them; two clouded stars sharing a line have no cover at
+    all, which throws. With no twist this is exactly the plain solver: same search, same visits. */
+export function solve(g: Shape, cap = 600000, twist: SolveTwist = {}): SolveResult {
   const n = g.nodes.length, adj = g.adj;
   const state = new Int8Array(n);
   const order = g.nodes.map((_, i) => i).sort((a, b) => adj[b].length - adj[a].length);
-  let best = n + 1, count = 0, sol: number[] | null = null, alts: number[][] = [], visits = 0;
+  const w = twist.weight;
+  const cost = (i: number) => (w ? w[i] : 1);
+  let best = w ? w.reduce((s, x) => s + x, 1) : n + 1, count = 0, sol: number[] | null = null, alts: number[][] = [], visits = 0;
 
+  /* a matching of the lines still open: each needs one of its two stars, the cheaper at best */
   const lb = () => {
     const used = new Uint8Array(n); let m = 0;
     for (const [u, v] of g.edges)
-      if (state[u] === 0 && state[v] === 0 && !used[u] && !used[v]) { used[u] = used[v] = 1; m++; }
+      if (state[u] === 0 && state[v] === 0 && !used[u] && !used[v]) { used[u] = used[v] = 1; m += w ? Math.min(w[u], w[v]) : 1; }
     return m;
   };
   const collect = () => { const s: number[] = []; for (let i = 0; i < n; i++) if (state[i] === 1) s.push(i); return s; };
@@ -46,18 +58,25 @@ export function solve(g: Shape, cap = 600000): SolveResult {
       return;
     }
     if (taken + lb() > best) return;
-    state[v] = 1; rec(taken + 1); state[v] = 0;
+    state[v] = 1; rec(taken + cost(v)); state[v] = 0;
     state[v] = 2;
-    const forced: number[] = []; let ok = true;
+    const forced: number[] = []; let ok = true, add = 0;
     for (const u of adj[v]) {
       if (state[u] === 2) { ok = false; break; }
-      if (state[u] === 0) { state[u] = 1; forced.push(u); }
+      if (state[u] === 0) { state[u] = 1; forced.push(u); add += cost(u); }
     }
-    if (ok) rec(taken + forced.length);
+    if (ok) rec(taken + add);
     for (const u of forced) state[u] = 0;
     state[v] = 0;
   }
-  rec(0);
+  /* clouded stars start out of the cover, their neighbours in it */
+  let start = 0;
+  for (const c of twist.clouds ?? []) state[c] = 2;
+  for (const c of twist.clouds ?? []) for (const u of adj[c]) {
+    if (state[u] === 2) throw new Error('two clouded stars share a line');
+    if (state[u] === 0) { state[u] = 1; start += cost(u); }
+  }
+  rec(start);
   return { k: best, count, sol: sol ?? [], alt: alts[0] ?? null, alts, visits };
 }
 

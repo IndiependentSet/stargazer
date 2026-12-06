@@ -1,7 +1,7 @@
 /* The generator: grow, densify, solve, repair until a level meets every rule,
    or give back the closest miss. Pure apart from the optional clock budget. */
 import { rngFromSeed } from '../rng';
-import type { Edge, GenOptions, GenReport, Level, LevelFilter, Rng } from '../types';
+import type { Edge, GenOptions, GenReport, Level, LevelFilter, LevelTwist, Rng } from '../types';
 import { minDegreeOf, type Graph } from './builder';
 import { constraintFilter, type LevelConstraints } from './constraints';
 import { isGadget, menuFor } from './gadgets';
@@ -10,6 +10,7 @@ import { densify, grow, liftDegrees, repair } from './growth';
 import { greedyCover, matchingBound } from './hardness';
 import { resolveOptions } from './options';
 import { difficulty, solve, type SolveResult } from './solver';
+import { afterClouds, twistSky } from './twist';
 
 /** One level to generate. Plain data: it can be stored or posted to a worker. */
 export interface GenerateRequest {
@@ -45,9 +46,10 @@ export function generateWith(rng: Rng, target: number, diff: number, opts: Parti
   const t0 = now(), started = Date.now();
   const menu = cfg.menu ? cfg.menu.filter(isGadget) : menuFor(diff);
   const extra = cfg.extraEdges ?? (diff === 3 ? 0.8 : 0);
+  const twisting = cfg.clouds > 0 || cfg.bright > 0;
   const report: GenReport = {
     attempts: 0, repairs: 0, ms: 0, fallback: false, optima: 0, visits: 0,
-    rejected: { degenerate: 0, blowup: 0, unresolved: 0, filter: 0, minDegree: 0, stars: 0, size: 0, greedy: 0, bound: 0 },
+    rejected: { degenerate: 0, blowup: 0, unresolved: 0, filter: 0, minDegree: 0, stars: 0, size: 0, greedy: 0, bound: 0, twist: 0 },
   };
   let fallback: Level | null = null;
   let fbAlts: number[][] = [], fbOptima = 0, fbVisits = 0;
@@ -64,7 +66,9 @@ export function generateWith(rng: Rng, target: number, diff: number, opts: Parti
     let g: Graph | null;
     if (free) g = growFree(rng, target, cfg);       // tie-breaks add no junctions, so no head start
     else {
-      const seedSize = Math.max(4, diff === 3 ? target - 3 : target - 1);
+      /* repairs add spur nodes back, so a plain sky starts smaller; a twisted one is never repaired (twist.ts breaks
+         its ties), so it starts at full size */
+      const seedSize = twisting ? target : Math.max(4, diff === 3 ? target - 3 : target - 1);
       g = grow(rng, seedSize, menu, cfg);
     }
     if (!g || g.edges.length < 2 || g.nodes.some((_, i) => g.adj[i].length === 0)) { report.rejected.degenerate++; continue; }
@@ -73,16 +77,26 @@ export function generateWith(rng: Rng, target: number, diff: number, opts: Parti
     for (let fix = 0; fix < cfg.repairs; fix++) {
       let r: SolveResult;
       try { r = solve(g, cfg.solverCap); } catch { report.rejected.blowup++; break; }
-      if (cfg.maxOptima === 0 || r.count <= cfg.maxOptima) {
-        const d = difficulty(g), n = g.nodes.length;
+      /* with twists, the twists settle the answer (twist.ts), so the plain sky's ties don't matter */
+      let twist: LevelTwist | null = null;
+      if (twisting) {
+        const t = twistSky(g, rng, cfg);
+        if (typeof t === 'string') { report.rejected[t === 'blowup' ? 'blowup' : 'twist']++; break; }
+        twist = t.twist; r = t.result;
+      }
+      if (twist || cfg.maxOptima === 0 || r.count <= cfg.maxOptima) {
+        /* a clouded sky is rated by what is left once the clouds have given their neighbours away */
+        const d = difficulty(twist?.clouds.length ? afterClouds(g, twist.clouds) : g), n = g.nodes.length;
         const lv: Level = { nodes: g.nodes.map(p => ({ c: p.c, r: p.r })), edges: g.edges.map(e => [e[0], e[1]] as Edge),
-                     adj: g.adj.map(a => a.slice()), k: r.k, sol: r.sol, stars: d };
+                     adj: g.adj.map(a => a.slice()), k: r.k, sol: r.sol, stars: d, ...(twist ? { twist } : {}) };
         if (accept && !accept(lv)) { report.rejected.filter++; break; }
         const degOk = minDegreeOf(g) >= cfg.minDegree;
-        const starsOk = !cfg.matchStars || d === diff;
+        /* greedy and the bound measure the plain puzzle (a count of stars), so they say nothing about a twisted one; the
+           star rating does (of what the clouds leave): a twisted sky must be at least as hard as asked */
+        const starsOk = !cfg.matchStars || (twist ? d >= diff : d === diff);
         const sizeOk = n >= (target <= 8 ? target : target - 1) && n <= target + 2;
-        const greedyOk = !cfg.greedyMustFail || greedyCover(lv) > lv.k;
-        const boundOk = cfg.minBoundGap <= 0 || lv.k - matchingBound(lv) >= cfg.minBoundGap;
+        const greedyOk = !!twist || !cfg.greedyMustFail || greedyCover(lv) > lv.k;
+        const boundOk = !!twist || cfg.minBoundGap <= 0 || lv.k - matchingBound(lv) >= cfg.minBoundGap;
         if (degOk && starsOk && sizeOk && greedyOk && boundOk) return done(lv, r.alts, r.count, r.visits);
         if (!degOk) report.rejected.minDegree++;
         else if (!starsOk) report.rejected.stars++;

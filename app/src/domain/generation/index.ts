@@ -35,3 +35,7 @@ export {
 export { generate, type GenerateRequest, type GenerateResult } from './generate';
 export { KEPT_OPTIMA, difficulty, solve, type SolveResult } from './solver';
 export { compareHardness, greedyCover, levelHardness, matchingBound } from './hardness';
+
+// Deep Sky's twists (clouded and bright stars): the playground only, for now
+export { afterClouds, twistErrors, twistSky, type TwistMiss, type TwistRequest, type Twisted } from './twist';
+export type { SolveTwist } from './solver';
