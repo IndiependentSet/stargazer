@@ -9,7 +9,8 @@ import { rngFromSeed, ri } from '../rng';
 import type { Level, LevelTwist } from '../types';
 import type { DeepSkyStop } from './week';
 
-/** About this share of a sky's stars is clouded / bright when its stop has that twist. */
+/** When a stop has that twist: at most this share of a sky's stars is clouded (each cloud only goes where it settles the
+    one answer, generation/twist.ts), and about this share is bright. */
 export const TWIST_SHARE = { clouds: 0.15, bright: 0.25 } as const;
 /** About this share of the answer starts lit on the warm-up (at least one star, never the whole answer). */
 export const PRELIT_SHARE = 1 / 3;
@@ -36,6 +37,8 @@ export function skyRequest(week: number, stop: DeepSkyStop, sky: number, attempt
   return {
     seed: skySeed(week, stop.weekday, sky, attempt), size, diff: diffFor(size),
     options: {
+      /* attempt-limited, never timed: a slow phone must build the same sky as a fast one */
+      clock: false,
       clouds: stop.twists.includes('clouds') ? TWIST_SHARE.clouds : 0,
       bright: stop.twists.includes('bright') ? TWIST_SHARE.bright : 0,
     },

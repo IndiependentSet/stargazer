@@ -106,7 +106,8 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
   - **Deep Sky in the game** (preview only: `VITE_DEEP_SKY=true` at build time, `themes/stargazer/deepSkyOpen.ts`
     `DEEP_SKY_OPEN`, adds a "Deep Sky" row to Tonight's "More ways to play"; off, nothing of it shows). `deepSky/levels.ts`
     turns a planned stop into generator requests (`skySizes` spreads min..max over the stop's skies, `skyRequest` asks
-    for `TWIST_SHARE` clouds/bright, `skySeed` per week/day/sky/retry) and `withStopRules` adds what the generator
+    for `TWIST_SHARE` clouds/bright with the generator's clock off — attempt-limited, so every device builds the same sky —,
+    `skySeed` per week/day/sky/retry) and `withStopRules` adds what the generator
     doesn't make: `LevelTwist.prelit` (the warm-up: about `PRELIT_SHARE` of the answer, never all of it) and
     `LevelTwist.noUndo`. `previewWeek` plans a week against the 8 before it. The reducer plays every twist
     (`gameReducer.ts`): a tap on a clouded star does nothing, a pre-lit star or any lit star under no take-backs is
@@ -130,9 +131,15 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     the plain search, visit for visit). `generation/twist.ts` `twistSky` places them and uses them to **break ties**:
     a cloud only ever goes on a star outside the best cover (so clouds never share a line and the answer stays
     valid), and brightening such a star only makes its rivals dearer, so it clouds/brightens a star a rival answer
-    uses until one answer is left; a bright-star sky whose answer lights no bright star is refused ("twist"). A
-    twisted sky is grown at full size and never repaired, and the star rating, greedy and bound filters are skipped
-    (they measure the plain puzzle). `twistErrors` makes `gameRuleErrors` and `curveRuleErrors` refuse either twist
+    uses until one answer is left; a bright-star sky whose answer lights no bright star is refused ("twist").
+    **Clouds are spent sparingly**: a cloud gives its neighbours away (they must be lit), so `clouds` is a cap, not a
+    quota — a cloud only goes where it breaks a tie, on the tied star with the fewest lines, and a cloud sky that needed
+    none is refused. A clouded sky is **rated by what the clouds leave** (`afterClouds`: the clouded stars and their
+    neighbours taken out) and must be at least the difficulty asked for (`stars` is that rating). Measured before this,
+    15% clouds gave ~60% of the answer away and left a 1–2 star puzzle; now 1–3 clouds give ~25–35% and the rest rates
+    as asked (2 stars mid-size, mostly 3 from 28). A
+    twisted sky is grown at full size and never repaired, and the greedy and bound filters are skipped (they measure the
+    plain puzzle). `twistErrors` makes `gameRuleErrors` and `curveRuleErrors` refuse either twist
     for Tonight and the pools. The playground's *Deep Sky twists* section turns them on; `SkyBoard` draws a cloud
     over a clouded star (its taps do nothing) and a gold ring on a bigger bright star, the schematic hatches clouds
     and rings bright stars, and the play bar reads "Cost" against par.

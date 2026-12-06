@@ -24,6 +24,8 @@ describe('skyRequest', () => {
       expect((r.options?.clouds ?? 0) > 0).toBe(stop.twists.includes('clouds'));
       expect((r.options?.bright ?? 0) > 0).toBe(stop.twists.includes('bright'));
       expect(r.size).toBe(skySizes(stop)[0]);
+      /* never timed: every device builds the same sky */
+      expect(r.options?.clock).toBe(false);
     }
     const stop = week.stops[0];
     expect(skyRequest(30, stop, 0)).toEqual(skyRequest(30, stop, 0));

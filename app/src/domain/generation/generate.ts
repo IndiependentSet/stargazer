@@ -10,7 +10,7 @@ import { densify, grow, liftDegrees, repair } from './growth';
 import { greedyCover, matchingBound } from './hardness';
 import { resolveOptions } from './options';
 import { difficulty, solve, type SolveResult } from './solver';
-import { twistSky } from './twist';
+import { afterClouds, twistSky } from './twist';
 
 /** One level to generate. Plain data: it can be stored or posted to a worker. */
 export interface GenerateRequest {
@@ -85,14 +85,15 @@ export function generateWith(rng: Rng, target: number, diff: number, opts: Parti
         twist = t.twist; r = t.result;
       }
       if (twist || cfg.maxOptima === 0 || r.count <= cfg.maxOptima) {
-        const d = difficulty(g), n = g.nodes.length;
+        /* a clouded sky is rated by what is left once the clouds have given their neighbours away */
+        const d = difficulty(twist?.clouds.length ? afterClouds(g, twist.clouds) : g), n = g.nodes.length;
         const lv: Level = { nodes: g.nodes.map(p => ({ c: p.c, r: p.r })), edges: g.edges.map(e => [e[0], e[1]] as Edge),
                      adj: g.adj.map(a => a.slice()), k: r.k, sol: r.sol, stars: d, ...(twist ? { twist } : {}) };
         if (accept && !accept(lv)) { report.rejected.filter++; break; }
         const degOk = minDegreeOf(g) >= cfg.minDegree;
-        /* the star rating, greedy and the bound all measure the plain puzzle (a count of stars), so they say nothing
-           about a twisted one */
-        const starsOk = !!twist || !cfg.matchStars || d === diff;
+        /* greedy and the bound measure the plain puzzle (a count of stars), so they say nothing about a twisted one; the
+           star rating does (of what the clouds leave): a twisted sky must be at least as hard as asked */
+        const starsOk = !cfg.matchStars || (twist ? d >= diff : d === diff);
         const sizeOk = n >= (target <= 8 ? target : target - 1) && n <= target + 2;
         const greedyOk = !!twist || !cfg.greedyMustFail || greedyCover(lv) > lv.k;
         const boundOk = !!twist || cfg.minBoundGap <= 0 || lv.k - matchingBound(lv) >= cfg.minBoundGap;

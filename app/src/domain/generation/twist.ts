@@ -6,7 +6,11 @@
    a star outside it (those never share a line, so clouds never touch), and making such a star bright only makes the
    covers that use it dearer. So when the sky still has two best answers, the star one of the others uses and the best
    doesn't is clouded (while clouds are wanted) or made bright, and the sky is solved again, until one answer is
-   left. A sky's plain answers don't have to be unique at all. */
+   left. A sky's plain answers don't have to be unique at all.
+
+   A cloud gives its neighbours away (they must be lit), so clouds are spent sparingly: only to break a tie, never to
+   fill a quota, on the tied star with the fewest lines, and up to the `clouds` share at most. What the player still has
+   to work out is the sky `afterClouds` leaves, and generate.ts rates a clouded sky by that, not by the whole sky. */
 import { pick, ri } from '../rng';
 import type { GenOptions, Level, LevelTwist, Rng } from '../types';
 import { resolveOptions } from './options';
@@ -15,7 +19,7 @@ import { solve, type SolveResult } from './solver';
 type Shape = Pick<Level, 'nodes' | 'edges' | 'adj'>;
 
 export interface TwistRequest {
-  /** about this share of the stars clouded (0 = none) */
+  /** at most this share of the stars clouded, each one to break a tie (0 = none) */
   clouds: number;
   /** about this share of the stars bright (0 = none) */
   bright: number;
@@ -31,6 +35,16 @@ export interface Twisted {
 /** Why a twisted sky was turned down. */
 export type TwistMiss = 'blowup' | 'unresolved' | 'dull';
 
+/** The sky a player still has to work out once the clouds have given their neighbours away: the clouded stars and the
+    stars beside them taken out (every line they touch is lit, or can't be). Indices are the remaining stars'. */
+export function afterClouds(g: Pick<Level, 'nodes' | 'adj'>, clouds: readonly number[]): Pick<Level, 'nodes' | 'adj'> {
+  const gone = new Set(clouds);
+  for (const c of clouds) for (const v of g.adj[c]) gone.add(v);
+  const keep = g.nodes.map((_, i) => i).filter(i => !gone.has(i));
+  const at = new Map(keep.map((v, i) => [v, i]));
+  return { nodes: keep.map(v => g.nodes[v]), adj: keep.map(v => g.adj[v].flatMap(u => (at.has(u) ? [at.get(u)!] : []))) };
+}
+
 const share = (n: number, f: number) => (f > 0 ? Math.max(1, Math.round(n * f)) : 0);
 
 /** `count` different nodes from `from`, in a seeded order. */
@@ -40,33 +54,25 @@ function draw(rng: Rng, from: number[], count: number): number[] {
   return out;
 }
 
+/** The stars among `from` with the fewest lines: a cloud there gives the fewest stars away. */
+function fewestLines(g: Shape, from: number[]): number[] {
+  const least = Math.min(...from.map(v => g.adj[v].length));
+  return from.filter(v => g.adj[v].length === least);
+}
+
 /** Twist a sky so it has exactly one best answer, or say why it can't. */
 export function twistSky(g: Shape, rng: Rng, req: TwistRequest): Twisted | TwistMiss {
   const n = g.nodes.length;
   const weight = Array<number>(n).fill(1);
   for (const v of draw(rng, [...Array(n).keys()], share(n, req.bright))) weight[v] = 2;
   const clouds: number[] = [];
-  const cloudsWanted = share(n, req.clouds);
-  /* a few more clouds than asked for may go on to break ties; beyond that, ties are broken with bright stars */
-  const cloudCap = cloudsWanted + Math.ceil(n * 0.1);
+  const cloudCap = share(n, req.clouds);
 
   const run = (): SolveResult | null => {
     try { return solve(g, req.solverCap, { clouds, weight }); } catch { return null; }
   };
   let r = run();
   if (!r) return 'blowup';
-
-  /* the clouds asked for: first on stars the other best answers use (each one breaks a tie), then anywhere else
-     outside the answer */
-  if (cloudsWanted) {
-    const inSol = new Set(r.sol);
-    const tied = [...new Set(r.alts.flat())].filter(v => !inSol.has(v));
-    const rest = [...Array(n).keys()].filter(v => !inSol.has(v) && !tied.includes(v));
-    clouds.push(...draw(rng, tied, cloudsWanted));
-    clouds.push(...draw(rng, rest, cloudsWanted - clouds.length));
-    r = run();
-    if (!r) return 'blowup';
-  }
 
   for (let step = 0; r.count > 1; step++) {
     if (step > n) return 'unresolved';
@@ -75,7 +81,7 @@ export function twistSky(g: Shape, rng: Rng, req: TwistRequest): Twisted | Twist
     const breakers = other.filter(v => !inSol.has(v));
     const cloudable = req.clouds > 0 && clouds.length < cloudCap ? breakers : [];
     const brightable = req.bright > 0 ? breakers.filter(v => weight[v] === 1) : [];
-    if (cloudable.length) clouds.push(pick(rng, cloudable));
+    if (cloudable.length) clouds.push(pick(rng, fewestLines(g, cloudable)));
     else if (brightable.length) weight[pick(rng, brightable)] = 2;
     else return 'unresolved';
     r = run();
@@ -84,6 +90,8 @@ export function twistSky(g: Shape, rng: Rng, req: TwistRequest): Twisted | Twist
 
   /* a clouded star is never lit, so what it would cost means nothing: it is only clouded */
   const bright = weight.flatMap((w, i) => (w === 2 && !clouds.includes(i) ? [i] : []));
+  /* a cloud day whose sky needed no cloud is a plain sky */
+  if (req.clouds > 0 && !clouds.length) return 'dull';
   /* a bright-star sky whose answer avoids every bright star plays as "never light a bright one" */
   if (req.bright > 0 && !r.sol.some(v => weight[v] === 2)) return 'dull';
   return { twist: { clouds: clouds.sort((a, b) => a - b), bright }, result: r };

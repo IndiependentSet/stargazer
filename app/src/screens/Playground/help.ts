@@ -87,15 +87,15 @@ export const HELP: Record<HelpKey, HelpEntry> = {
   },
   clouds: {
     title: 'Clouded stars (Deep Sky)',
-    what: 'About this share of the stars is hidden behind a cloud: a clouded star can’t be lit, so every star it shares a line with has to be. The schematic hatches them out (☁); the sky draws a cloud over them.',
-    effect: 'Clouds only ever go on stars outside the answer, so they never touch each other. The ones asked for go first on stars that rival answers use (each one breaks a tie); if the sky still has two best answers, a few more clouds go on (up to 10% of the stars), then bright stars if those are on. So the plain sky no longer needs a unique answer of its own: no repairs, and the star rating, greedy and bound filters are skipped (they measure the plain puzzle). Rejections count under "twist".',
-    game: 'Off. The game can’t play twisted skies yet: Tonight and the pools refuse any rule that turns this on.',
+    what: 'Up to this share of the stars is hidden behind a cloud: a clouded star can’t be lit, so every star it shares a line with has to be. The schematic hatches them out (☁); the sky draws a cloud over them.',
+    effect: 'A cloud gives its neighbours away, so clouds are spent only to break ties: while the sky has two best answers, the star a rival answer uses (and the best one doesn’t) with the fewest lines is clouded, up to this share, then bright stars if those are on. A sky that needed no cloud is turned down ("twist"). Clouds only ever go on stars outside the answer, so they never touch each other. No repairs, greedy and bound are skipped (they measure the plain puzzle), and the star rating is of what the clouds leave (the clouded stars and their neighbours taken out), which must be at least the difficulty asked for.',
+    game: 'Off. Only Deep Sky plays twisted skies: Tonight and the pools refuse any rule that turns this on.',
   },
   bright: {
     title: 'Bright stars (Deep Sky)',
     what: 'About this share of the stars is bright: lighting one costs 2 towards par instead of 1. Par becomes a cost, so the play bar reads "Cost", and sometimes two dim stars beat one bright one.',
     effect: 'Picked at random first, then the sky is solved by cost. While it has two best answers, a star a rival answer uses (and the best one doesn’t) is made bright, which makes that rival dearer. A sky whose answer lights no bright star at all is turned down ("twist"): "never light a bright one" would solve it.',
-    game: 'Off. The game can’t play twisted skies yet: Tonight and the pools refuse any rule that turns this on.',
+    game: 'Off. Only Deep Sky plays twisted skies: Tonight and the pools refuse any rule that turns this on.',
   },
   greedyMustFail: {
     title: 'Greedy must fail',

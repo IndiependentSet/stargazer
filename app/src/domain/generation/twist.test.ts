@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rngFromSeed } from '../rng';
 import type { Edge, Level } from '../types';
 import { coverCost, isClouded, starWeights } from '../cover';
-import { DEFAULT_CURVES, curveRuleErrors, generate, parseOptions, solve, twistErrors, twistSky } from '.';
+import { DEFAULT_CURVES, afterClouds, curveRuleErrors, difficulty, generate, parseOptions, solve, twistErrors, twistSky } from '.';
 import { checkGameSchedule } from '../generationConfig';
 import { DEFAULT_SCHEDULE } from '.';
 
@@ -83,6 +83,29 @@ describe('twisted skies', () => {
       for (const [u, v] of lv!.edges) expect(clouds.includes(u) && clouds.includes(v)).toBe(false);
       expect(lv!.twist!.bright).toEqual([]);
     }
+  });
+
+  it('spends clouds sparingly: each one breaks a tie, and the sky is rated by what they leave', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const { level: lv } = gen(seed, 16, { clouds: 0.3 });
+      const clouds = lv!.twist!.clouds;
+      /* up to 30% allowed, but only as many as the ties need */
+      expect(clouds.length).toBeLessThan(Math.round(16 * 0.3));
+      /* taking any one cloud away brings back a rival answer */
+      for (const c of clouds) {
+        const r = solve(lv!, 5_000_000, { clouds: clouds.filter(x => x !== c) });
+        expect(r.count).toBeGreaterThan(1);
+      }
+      expect(lv!.stars).toBe(difficulty(afterClouds(lv!, clouds)));
+      expect(lv!.stars).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('afterClouds takes out the clouded stars and the stars they force', () => {
+    /* a path 0-1-2-3-4 with 0 clouded: 1 is forced, 2-3-4 is left */
+    const g = { nodes: [0, 1, 2, 3, 4].map(c => ({ c, r: 0 })), adj: [[1], [0, 2], [1, 3], [2, 4], [3]] };
+    expect(afterClouds(g, [0])).toEqual({ nodes: [{ c: 2, r: 0 }, { c: 3, r: 0 }, { c: 4, r: 0 }], adj: [[1], [0, 2], [1]] });
+    expect(afterClouds(g, [])).toEqual(g);
   });
 
   it('with bright stars: one answer by cost, and it lights at least one bright star', () => {
