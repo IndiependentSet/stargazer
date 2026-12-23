@@ -1,16 +1,89 @@
+/* the week's head: the system, and what each twist's sign means */
 .head { display: flex; flex-direction: column; gap: 8px; }
-.system { margin: 0; font-family: var(--sg-font-heading); font-weight: 400; font-size: 30px; color: var(--sg-text); }
-.weeks { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.weekLabel { font-size: 13px; color: var(--sg-text-soft); }
-.about { margin: 0; font-size: 14px; line-height: 1.4; color: var(--sg-text-soft); }
+.system { margin: 0; font-family: var(--sg-font-heading); font-weight: 400; font-size: 30px; line-height: 1; color: var(--sg-text); }
+.weeks { display: flex; align-items: center; }
+.weekLabel { min-width: 66px; font-size: 13px; text-align: center; color: var(--sg-text-soft); }
+.step {
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; cursor: pointer; background: transparent; color: var(--sg-text);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.step:hover:not(:disabled) { background: var(--sg-hairline); }
+.step:disabled { opacity: .35; cursor: not-allowed; }
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 999px;
+  background: var(--sg-wash); font-size: 12.5px; font-weight: 700; color: var(--sg-text-soft);
+}
+.chipMain { background: var(--sg-hairline); color: var(--sg-text); }
+.about { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--sg-text-soft); text-wrap: pretty; }
 .about b { color: var(--sg-text); }
 .preview { margin: 0; flex: none; font-size: 12px; line-height: 1.35; color: var(--sg-text-faint); text-align: center; }
 
+.twist { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.twist-bright { color: var(--sg-gold); }
+.twist-twins { color: var(--sg-mint); }
+.twist-noUndo { color: var(--sg-mars); }
+.solid { fill: currentColor; stroke: none; }
+
+/* the stops: six planets, three to a row, and the Heart across the bottom; together they take the height that is left */
+.stops {
+  width: 100%; height: 100%; max-height: 560px; min-height: 0; display: grid; gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)) minmax(0, .62fr);
+}
+.card {
+  min-width: 0; min-height: 0; box-sizing: border-box; padding: 10px 6px; border: 0; border-radius: var(--sg-r-card); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; overflow: hidden;
+  background: var(--sg-card); color: var(--sg-text); font-family: var(--sg-font-body); box-shadow: inset 0 0 0 1px var(--sg-divider);
+  transition: background .15s, transform .15s;
+}
+.card:hover { background: var(--sg-card-hover); }
+.card:active { transform: scale(.98); }
+.card:focus-visible { outline: 3px solid var(--sg-mint); outline-offset: 2px; }
+.today { box-shadow: inset 0 0 0 2px var(--sg-gold); }
+.day { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--sg-text-soft); }
+.today .day { color: var(--sg-gold); }
+/* the planet is as big as the card lets it be */
+.world { flex: 1 1 0; width: 100%; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+.globe { width: min(92cqh, 80cqw); height: min(92cqh, 80cqw); }
+.nickname { max-width: 100%; font-size: 14px; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.twists { display: flex; gap: 5px; }
+.size { font-size: 11.5px; line-height: 1.2; color: var(--sg-text-soft); white-space: nowrap; }
+
+/* the Heart: lit by the system's star */
+.star-redDwarf { --sun: var(--sg-mars-2); --sun-core: var(--sg-mars-1); }
+.star-orangeDwarf { --sun: var(--sg-glow-edge); --sun-core: var(--sg-gold); }
+.star-yellowSun { --sun: var(--sg-gold); --sun-core: var(--sg-cream); }
+.star-blueGiant { --sun: var(--sg-neptune-2); --sun-core: var(--sg-neptune-1); }
+.star-binary { --sun: var(--sg-gold); --sun-core: var(--sg-cream); }
+.heartCard {
+  grid-column: 1 / -1; flex-direction: row; gap: 16px; padding: 10px 18px; text-align: left;
+  background: radial-gradient(70% 160% at 10% 50%, color-mix(in srgb, var(--sun) 42%, transparent), transparent), var(--sg-card);
+}
+.heartCard:hover { background: radial-gradient(70% 160% at 10% 50%, color-mix(in srgb, var(--sun) 52%, transparent), transparent), var(--sg-card-hover); }
+.sun {
+  position: relative; flex: none; height: min(76%, 72px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, var(--sun-core), var(--sun)); box-shadow: 0 0 28px var(--sun);
+}
+/* a binary's companion */
+.star-binary .sun::after {
+  content: ""; position: absolute; right: -10%; bottom: -6%; width: 38%; height: 38%; border-radius: 50%;
+  background: var(--sg-mars-1); box-shadow: 0 0 12px var(--sg-mars-1);
+}
+.heartText { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.heartName { max-width: 100%; font: 400 20px/1.1 var(--sg-font-heading); color: var(--sg-cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heartFoot { display: flex; align-items: center; gap: 10px; }
+
+@media (max-width: 370px) { .step { width: 32px; } .weekLabel { min-width: 58px; } }
 @media (max-height: 760px) {
   .head { gap: 6px; }
   .system { font-size: 24px; }
   .about { font-size: 13px; }
+  .stops { gap: 8px; }
+  .card { padding: 7px 4px; gap: 2px; }
+  .heartCard { padding: 7px 16px; gap: 14px; }
+  .heartName { font-size: 18px; }
 }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:active { transform: none; } }
 
 /* the Heart charted: naming it and the fleet's vote */
 .heartTitle { margin: 0; font-family: var(--sg-font-heading); font-weight: 400; font-size: 34px; line-height: 1.04; color: var(--sg-cream); }
@@ -33,6 +106,3 @@
   .input { height: 44px; font-size: 18px; }
   .vote { height: 36px; }
 }
-
-/* the Heart's own card, kept in view under the scrolling planets */
-.heart { display: flex; flex-direction: column; gap: 6px; flex: none; }

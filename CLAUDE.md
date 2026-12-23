@@ -111,9 +111,10 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     (a plain sky's cost is its count, so nothing else moved).
     `useDeepSkyLevels` builds a stop's skies on the device (`generateAsync`, `SKY_TRIES` seeds each),
     `useDeepSkySession` is the `PlaySession` (no save).
-    `screens/DeepSky/`: `DeepSkyScreen` (the week: system, star, `weekSummary` — the headline as the twist running through the
-    week, the days it is in, and the week's other twists, so it never reads as the only one —, the six planets in a `Scroll` and the Heart in its own
-    card under them, always in view; other weeks, every stop open)
+    `screens/DeepSky/`: `DeepSkyScreen` (the week on one screen, nothing to scroll: a `StopCard` per stop — six `PlanetCard`s,
+    three to a row, and a wide `HeartCard` lit in the colour of the system's star —, each with its twists' signs
+    (`TwistIcon`) instead of their names; the legend above, `weekTwists`, says once what each sign is, the headline first;
+    other weeks from the title bar, every stop open; `Split`, so sideways the cards take the left half)
     and `DeepSkyPlay` (`SkyPlay`; the count reads "cost of lit stars" on a bright-star sky or one with twins, `sky.ts` `twistRules`
     says the rules before anything is lit). Charting the Heart offers
     "Name the Heart": `HeartScreen` (route `heart`) takes the player's own name for it and a vote among the week's
@@ -238,7 +239,7 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
       rules reach through them); sideways `lead` takes the left half at full height and `before` + `after` stack on the
       right, each pane scrolling on its own if it must. Pages with `Split`: Tonight (the night card), Me (the month),
       Edit profile (the picture icons go right), Night charted and the duel result (the figure), First night (the
-      steps), Voyage (the level path) and the Rush summary (the board). Lists-only pages (Atlas, friends, boards, Stats,
+      steps), Voyage (the level path), Deep Sky (the cards) and the Rush summary (the board). Lists-only pages (Atlas, friends, boards, Stats,
       the Rush and duel lobbies) need nothing: their `Scroll` already takes the height. CSS only, so turning the phone
       never remounts a page.
       **One radius scale** (`tokens.css`): `--sg-r-card` (24px) for every card and panel, `--sg-r-inner` (16px) for wells and

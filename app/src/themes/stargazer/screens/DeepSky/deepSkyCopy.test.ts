@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planWeek } from '../../../../domain/deepSky';
-import { stopArt, stopDetail, stopTitle, twistNames, weekSummary } from './deepSkyCopy';
+import { stopArt, stopDetail, stopTitle, twistNames, weekTwists } from './deepSkyCopy';
 
 describe('Deep Sky copy', () => {
   const week = planWeek(12);
@@ -16,16 +16,12 @@ describe('Deep Sky copy', () => {
   });
 });
 
-describe('weekSummary', () => {
-  it('says the headline runs through the week, on which days, and what else the week brings', () => {
-    const plan = {
-      headline: 'twins' as const,
-      stops: [['twins'], ['bright'], ['bright', 'noUndo'], ['bright', 'twins'], ['twins', 'noUndo'], ['bright', 'twins', 'noUndo'], ['bright', 'twins']]
-        .map((twists, weekday) => ({ ...planWeek(1).stops[weekday], twists: twists as never })),
-    };
-    expect(weekSummary(plan)).toEqual({
-      headline: 'Twin stars', line: 'Twins wear the same ring: light one and both shine, for the cost of one.',
-      days: 'Mon, Thu, Fri, Sat and Sun', also: 'bright stars and no take-backs',
-    });
+describe('weekTwists', () => {
+  it('names every twist of the week once, the headline first', () => {
+    for (let w = 1; w < 20; w++) {
+      const plan = planWeek(w), twists = weekTwists(plan);
+      expect(twists[0]).toBe(plan.headline);
+      expect([...twists].sort()).toEqual([...new Set(plan.stops.flatMap(s => s.twists))].sort());
+    }
   });
 });
