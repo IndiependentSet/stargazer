@@ -1,6 +1,6 @@
 /* Stargazer's words and calendars: pure, so they can be tested and so every page says things the same way. */
-import { dayStartUtc, seasonOf } from '../../domain/calendar';
-import { rngFromSeed } from '../../domain/rng';
+import { dayStartUtc, mondayOf, seasonOf, weekdayOf } from '../../domain/calendar';
+import { nameIdeasFromSeed } from '../../domain/names';
 import { signed } from '../../domain/rating';
 import { LADDER_MIN_GAMES, SEASON_MIN_GAMES, type BoardKind } from '../../domain/ranking';
 import type { SiteResult } from '../../domain/types';
@@ -17,18 +17,9 @@ export const PLANETS = [
 ] as const;
 export const planetOf = (chapterIndex: number) => PLANETS[Math.min(Math.max(chapterIndex, 0), PLANETS.length - 1)];
 
-const FIRST = ['The Crooked', 'Little', 'The Long', 'The Sleeping', 'Two', 'The Lost', 'Ada’s', 'The Silver', 'The Restless', 'Old', 'The Northern', 'The Hidden'];
-const LAST = ['Kite', 'Heron', 'Ladder', 'Lantern', 'Fox', 'Sail', 'Teapot', 'Harp', 'Lighthouse', 'Comet', 'Anchor', 'Owl', 'Bridge', 'Crown'];
-
 /** Three names to start from, the same for everyone on a night. */
 export function nameIdeas(day: number, count = 3): string[] {
-  const r = rngFromSeed(day * 7919 + 17);
-  const out: string[] = [];
-  while (out.length < count) {
-    const name = FIRST[Math.floor(r() * FIRST.length)] + ' ' + LAST[Math.floor(r() * LAST.length)];
-    if (!out.includes(name)) out.push(name);
-  }
-  return out;
+  return nameIdeasFromSeed(day * 7919 + 17, count);
 }
 
 /** The night as text to paste anywhere: a gold star per sky at par, a pale one over par, a dot for one not charted. */
@@ -52,7 +43,7 @@ export function nightDate(day: number): string {
 
 /** The week a night falls in, Monday first: each day's number and its one-letter label. */
 export function weekOf(day: number): { day: number; label: string }[] {
-  const monday = day - ((dateOf(day).getUTCDay() + 6) % 7);
+  const monday = mondayOf(day);
   return Array.from({ length: 7 }, (_, i) => ({ day: monday + i, label: WEEKDAYS[(i + 1) % 7] }));
 }
 
@@ -64,7 +55,7 @@ export function monthOf(day: number): { name: string; days: number[]; lead: numb
   const d = dateOf(day);
   const first = day - (d.getUTCDate() - 1);
   const length = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  return { name: MONTHS[d.getUTCMonth()], days: Array.from({ length }, (_, i) => first + i), lead: (dateOf(first).getUTCDay() + 6) % 7 };
+  return { name: MONTHS[d.getUTCMonth()], days: Array.from({ length }, (_, i) => first + i), lead: weekdayOf(first) };
 }
 
 /** How the atlas dates a figure. */

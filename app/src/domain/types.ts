@@ -17,7 +17,21 @@ export interface Level {
   /** the optimal cover itself */
   sol: number[];
   stars: Stars;
+  /** Deep Sky's rule changes, when the level has any (no field = the plain puzzle). With bright stars, par is a cost,
+      not a count: see `coverCost` in cover.ts. */
+  twist?: LevelTwist;
   _score?: number;
+}
+
+/** A level's twists: a bright star costs 2 towards par, twins light together. Node indices, sorted. The generator makes
+    these; no take-backs is added by the Deep Sky stop a sky belongs to (deepSky/levels.ts). */
+export interface LevelTwist {
+  bright: number[];
+  /** twin stars, two by two: lighting or dimming one does both, and a lit pair counts as one star towards par. A twin is
+      never bright, and in no other pair. */
+  twins?: Edge[];
+  /** no take-backs: a lit star can't be dimmed again (Dim all still starts the sky over) */
+  noUndo?: boolean;
 }
 
 export type LevelFilter = (lv: Level) => boolean;
@@ -67,6 +81,11 @@ export interface GenOptions {
   solverCap: number;
   /** honour budgetMs (true) or be purely attempt-limited and so seed-reproducible (false) */
   clock: boolean;
+  /** Deep Sky twist: about this share of the stars bright (cost 2 towards par); 0 = off. Only Deep Sky plays them. */
+  bright: number;
+  /** Deep Sky twist: about this share of the stars in twin pairs (light one, both shine, for the cost of one); 0 = off.
+      Only Deep Sky plays them. */
+  twins: number;
 }
 
 /** How a generate() run went: what it tried, and why candidates were thrown away. */
@@ -83,6 +102,8 @@ export interface GenReport {
   rejected: {
     degenerate: number; blowup: number; unresolved: number; filter: number;
     minDegree: number; stars: number; size: number; greedy: number; bound: number;
+    /** the twists couldn't make the answer unique, or made a dull one */
+    twist: number;
   };
 }
 

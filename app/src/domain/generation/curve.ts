@@ -9,6 +9,7 @@ import { shapeKey } from '../graphIdentity';
 import { rngFromSeed } from '../rng';
 import { CAMPAIGN_LEVELS, type GenOptions, type Level, type SkyFigure, type Stars } from '../types';
 import { constraintFilter, gameConstraints, type LevelConstraints } from './constraints';
+import { twistErrors } from './twist';
 import { generateWith } from './generate';
 import { compareHardness } from './hardness';
 import { checkFigure, levelFromFigure } from './manual';
@@ -151,6 +152,7 @@ export function curveRuleErrors(mode: PoolMode, curve: LevelCurve): string[] {
   for (const r of rules) {
     if (resolveOptions(r.options).maxOptima !== 1) errors.push(`${r.path}.maxOptima: the game needs a unique optimal cover (1)`);
   }
+  errors.push(...twistErrors(rules));
   return errors;
 }
 

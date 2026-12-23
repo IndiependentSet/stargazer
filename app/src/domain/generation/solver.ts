@@ -20,17 +20,48 @@ export interface SolveResult {
   visits: number;
 }
 
+/** Deep Sky's twists as the solver sees them: what each star costs (default 1), and twins. */
+export interface SolveTwist {
+  weight?: readonly number[];
+  /** twin stars: both in a cover or neither, for the cost of one */
+  twins?: readonly (readonly [number, number])[];
+}
+
+/** A sky with each pair of twins joined into one star that has both stars' lines: what the player really has to work
+    out, since twins light together. `at` says where each star went, `from` which stars each joined star stands for. */
+export function joinTwins(g: Shape, twins: readonly (readonly [number, number])[]): { g: Shape; at: number[]; from: number[][] } {
+  const second = new Map(twins.map(([a, b]) => [b, a]));
+  const from: number[][] = [], at: number[] = [];
+  g.nodes.forEach((_, i) => { if (!second.has(i)) { at[i] = from.length; from.push([i]); } });
+  for (const [b, a] of second) { at[b] = at[a]; from[at[a]].push(b); }
+  const adj = from.map(stars => [...new Set(stars.flatMap(i => g.adj[i].map(u => at[u])))]);
+  const edges = adj.flatMap((ns, u) => ns.filter(v => u <= v).map((v): [number, number] => [u, v]));
+  return { g: { nodes: from.map(stars => g.nodes[stars[0]]), edges, adj }, at, from };
+}
+
 /* ---------- exact solver: minimum cover + how many optimal solutions ---------- */
-export function solve(g: Shape, cap = 600000): SolveResult {
+/** The cheapest cover (with no twist, the smallest), how many there are, and the first few others. With no twist this is exactly the plain solver: same search, same visits. */
+export function solve(g: Shape, cap = 600000, twist: SolveTwist = {}): SolveResult {
+  if (twist.twins?.length) {
+    const j = joinTwins(g, twist.twins);
+    if (j.g.adj.some((ns, i) => ns.includes(i))) throw new Error('twin stars share a line');
+    const r = solve(j.g, cap, { weight: twist.weight && j.from.map(([i]) => twist.weight![i]) });
+    const back = (cover: number[]) => cover.flatMap(i => j.from[i]).sort((a, b) => a - b);
+    const alts = r.alts.map(back);
+    return { ...r, sol: back(r.sol), alts, alt: alts[0] ?? null };
+  }
   const n = g.nodes.length, adj = g.adj;
   const state = new Int8Array(n);
   const order = g.nodes.map((_, i) => i).sort((a, b) => adj[b].length - adj[a].length);
-  let best = n + 1, count = 0, sol: number[] | null = null, alts: number[][] = [], visits = 0;
+  const w = twist.weight;
+  const cost = (i: number) => (w ? w[i] : 1);
+  let best = w ? w.reduce((s, x) => s + x, 1) : n + 1, count = 0, sol: number[] | null = null, alts: number[][] = [], visits = 0;
 
+  /* a matching of the lines still open: each needs one of its two stars, the cheaper at best */
   const lb = () => {
     const used = new Uint8Array(n); let m = 0;
     for (const [u, v] of g.edges)
-      if (state[u] === 0 && state[v] === 0 && !used[u] && !used[v]) { used[u] = used[v] = 1; m++; }
+      if (state[u] === 0 && state[v] === 0 && !used[u] && !used[v]) { used[u] = used[v] = 1; m += w ? Math.min(w[u], w[v]) : 1; }
     return m;
   };
   const collect = () => { const s: number[] = []; for (let i = 0; i < n; i++) if (state[i] === 1) s.push(i); return s; };
@@ -46,14 +77,14 @@ export function solve(g: Shape, cap = 600000): SolveResult {
       return;
     }
     if (taken + lb() > best) return;
-    state[v] = 1; rec(taken + 1); state[v] = 0;
+    state[v] = 1; rec(taken + cost(v)); state[v] = 0;
     state[v] = 2;
-    const forced: number[] = []; let ok = true;
+    const forced: number[] = []; let ok = true, add = 0;
     for (const u of adj[v]) {
       if (state[u] === 2) { ok = false; break; }
-      if (state[u] === 0) { state[u] = 1; forced.push(u); }
+      if (state[u] === 0) { state[u] = 1; forced.push(u); add += cost(u); }
     }
-    if (ok) rec(taken + forced.length);
+    if (ok) rec(taken + add);
     for (const u of forced) state[u] = 0;
     state[v] = 0;
   }

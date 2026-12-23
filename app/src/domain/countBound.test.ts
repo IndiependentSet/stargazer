@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SCHEDULE, levelForSite, solve } from './generation';
+import { DEFAULT_SCHEDULE, levelForSite, solve, generate } from './generation';
 import { hintDarkMatching, hintMatching } from './hints';
 import { coveredEdges } from './cover';
 import type { Level } from './types';
@@ -60,6 +60,18 @@ describe('the telescope counts', () => {
       if (placed.length + m.length > lv.k) overPar++;
     });
     expect(overPar).toBeGreaterThan(0);   // the "out of reach" message does come up
+  });
+
+  it('counts a pair of twins as one star, so it never passes par', () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      const lv = generate({ seed, size: 18, diff: 2, options: { clock: false, twins: 0.2 } }).level!;
+      expect(hintDarkMatching(lv, []).length).toBeLessThanOrEqual(lv.k);
+      expect(hintDarkMatching(lv, lv.sol)).toEqual([]);
+    }
+    /* the path 0-1-2-3 with 0 and 2 twins: one light does it all, so only one line may be marked */
+    const path = { nodes: [0, 1, 2, 3].map(c => ({ c, r: 0 })), edges: [[0, 1], [1, 2], [2, 3]] as [number, number][] };
+    expect(hintDarkMatching(path, [])).toHaveLength(2);
+    expect(hintDarkMatching({ ...path, twist: { bright: [], twins: [[0, 2]] } }, [])).toHaveLength(1);
   });
 
   it('counts nothing once the figure is complete', () => {

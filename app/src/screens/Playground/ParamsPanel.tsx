@@ -11,6 +11,8 @@ import styles from './Playground.module.css';
 const REACH = [{ v: 1, label: '1 · orthogonal' }, { v: 1.5, label: '1.5 · + diagonals' },
   { v: 2.3, label: '2.3 · + knight moves' }, { v: 3.2, label: '3.2 · long' }];
 
+const pct = (f: number) => (f > 0 ? `~${Math.round(f * 100)}%` : 'off');
+
 /** What the panel edits: the playground's free settings; one rule of a
     generation schedule or pool curve, where the day or the slot picks the seed
     (and the fallback runs at each rule's own size); or a recipe, which is only a
@@ -99,6 +101,17 @@ export function ParamsPanel({ p, dispatch, onReroll, use = 'playground', banner,
 
       {p.strategy === 'free' ? <FreeSection p={p} set={set} /> : <GadgetSection p={p} set={set} dispatch={dispatch} />}
       {!recipe && <HardnessSection p={p} set={set} />}
+
+      {free && <section>
+        <h3>Deep Sky twists</h3>
+        <p className={styles.muted}>Only Deep Sky plays these: Tonight and the pools refuse them.</p>
+        <Row label="Bright stars" help="bright" value={pct(p.bright)}>
+          <Range v={p.bright} {...L.bright} on={bright => set({ bright })} />
+        </Row>
+        <Row label="Twin stars" help="twins" value={pct(p.twins)}>
+          <Range v={p.twins} {...L.twins} on={twins => set({ twins })} />
+        </Row>
+      </section>}
 
       {!recipe && <section>
         <h3>Search</h3>

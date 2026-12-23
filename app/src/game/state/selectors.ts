@@ -1,4 +1,4 @@
-import { coveredEdges, isCleared } from '../../domain/cover';
+import { coverCost, coveredEdges, isCleared } from '../../domain/cover';
 import { DAILY_SET } from '../../domain/sites';
 import type { Level, PlaySet, SiteResult } from '../../domain/types';
 import { isLastSite } from './gameReducer';
@@ -16,10 +16,8 @@ export interface Hud {
 }
 export function hud(lv: Level | null, placed: number[]): Hud {
   if (!lv) return { used: placed.length, par: 0, lit: 0, edgeCount: 0, tone: 'under' };
-  return {
-    used: placed.length, par: lv.k, edgeCount: lv.edges.length,
-    lit: coveredEdges(lv, placed).size, tone: budgetTone(placed.length, lv.k),
-  };
+  const used = coverCost(lv, placed);
+  return { used, par: lv.k, edgeCount: lv.edges.length, lit: coveredEdges(lv, placed).size, tone: budgetTone(used, lv.k) };
 }
 
 export interface Banner {
@@ -34,9 +32,10 @@ export function banner(lv: Level | null, placed: number[], idx: number, set: Pla
   const last = isLastSite(idx, set.count);
   const nextLabel = last ? set.finishLabel : 'NEXT ' + set.unitLabel;
   if (lv && isCleared(lv, placed)) {
-    const perfect = placed.length <= lv.k;
+    const used = coverCost(lv, placed);
+    const perfect = used <= lv.k;
     return {
-      text: perfect ? set.unitLabel + ' CLEARED — ON BUDGET ' + lv.k + '/' + lv.k : 'CLEARED — BUT ' + placed.length + '/' + lv.k + ' CATS',
+      text: perfect ? set.unitLabel + ' CLEARED — ON BUDGET ' + lv.k + '/' + lv.k : 'CLEARED — BUT ' + used + '/' + lv.k + ' CATS',
       tone: perfect ? 'perfect' : 'over', canAdvance: !last, nextLabel,
     };
   }
@@ -46,7 +45,7 @@ export function banner(lv: Level | null, placed: number[], idx: number, set: Pla
 
 /** Message under the board: whatever was last said, or a nudge once the budget is spent. */
 export function statusMessage(lv: Level | null, placed: number[], msg: string): string {
-  if (!msg && lv && placed.length && placed.length >= lv.k && !isCleared(lv, placed)) return 'SOMETHING IS STILL STANDING…';
+  if (!msg && lv && placed.length && coverCost(lv, placed) >= lv.k && !isCleared(lv, placed)) return 'SOMETHING IS STILL STANDING…';
   return msg;
 }
 export const isWarning = (msg: string) => msg.startsWith('PAYROLL') || msg.startsWith('SCORE NOT SAVED');

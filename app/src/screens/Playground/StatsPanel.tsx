@@ -1,3 +1,4 @@
+import { isCosted } from '../../domain/cover';
 import type { HelpKey } from './help';
 import { Info } from './Info';
 import type { Outcome } from './runGeneration';
@@ -17,11 +18,12 @@ export function StatsPanel({ outcome, wallMs }: { outcome: Outcome; wallMs: numb
         <section>
           <h3>Graph</h3>
           <Line k="Nodes / edges" v={`${stats.nodes} / ${stats.edges}`} />
-          <Line k="Par (min cover)" v={level.k} help="stat.par" />
+          <Line k={isCosted(level) ? 'Par (cheapest cover)' : 'Par (min cover)'} v={level.k} help="stat.par" />
+          {level.twist && <Line k="Bright · twin pairs" v={`${level.twist.bright.length} · ${level.twist.twins?.length ?? 0}`} help="stat.twist" />}
           <Line k="Optimal covers" v={report.optima} help="stat.optima" />
           <Line k="Stars" v={'★'.repeat(level.stars)} help="stat.stars" />
-          {greedy !== null && <Line k="Greedy cover" v={greedy === level.k ? `${greedy} (solves it)` : `${greedy} (+${greedy - level.k})`} help="stat.greedy" />}
-          {bound !== null && <Line k="Matching bound" v={bound === level.k ? `${bound} (tight)` : `${bound} (gap ${level.k - bound})`} help="stat.bound" />}
+          {greedy !== null && !level.twist && <Line k="Greedy cover" v={greedy === level.k ? `${greedy} (solves it)` : `${greedy} (+${greedy - level.k})`} help="stat.greedy" />}
+          {bound !== null && !level.twist && <Line k="Matching bound" v={bound === level.k ? `${bound} (tight)` : `${bound} (gap ${level.k - bound})`} help="stat.bound" />}
           <Line k="Degree min · mean · max" v={`${stats.minDegree} · ${stats.meanDegree.toFixed(2)} · ${stats.maxDegree}`} help="stat.degree" />
           <Line k="Crossings" v={stats.crossings} help="stat.crossings" />
           <Line k="Planar by Euler?" v={stats.eulerNonPlanar ? 'no (m > 3n−6)' : 'not ruled out'} help="stat.euler" />
