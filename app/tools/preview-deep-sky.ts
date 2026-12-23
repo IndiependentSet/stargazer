@@ -1,20 +1,19 @@
 /* A year (or any run) of Deep Sky weeks as the planner would make them: each week's system, star, the twists of each
  * day and how many different weeks turned up.
  *
- *   npx tsx tools/preview-deep-sky.ts [--from <week>] [--weeks 52] [--twists clouds,bright,noUndo,prelit]
+ *   npx tsx tools/preview-deep-sky.ts [--from <week>] [--weeks 52]
  *
- * --from defaults to the current week; --twists defaults to the ones the game can build (READY_TWISTS).
+ * --from defaults to the current week.
  * Read-only. Not type-checked by `npm run check` (it lives outside src/); keep it small.
  */
 import { dayNumber, weekNumber } from '../src/domain/calendar';
-import { planWeeks, READY_TWISTS, signature, type Twist } from '../src/domain/deepSky';
+import { planWeeks, signature } from '../src/domain/deepSky';
 
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i < 0 ? undefined : process.argv[i + 1]; };
 const from = Number(arg('--from') ?? weekNumber(dayNumber()));
 const count = Number(arg('--weeks') ?? 52);
-const twists = (arg('--twists')?.split(',') as Twist[] | undefined) ?? [...READY_TWISTS];
 
-const weeks = planWeeks(from, count, { twists });
+const weeks = planWeeks(from, count);
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 for (const w of weeks) {
   console.log(`\nWeek ${w.week} (day ${w.firstDay}) · ${w.system} · ${w.star} · Heart ideas: ${w.heartNames.join(' / ')}`);

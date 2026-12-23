@@ -1,16 +1,10 @@
-/* Deep Sky's twists on a generated sky: some stars clouded (they can't be lit, so every star next to one must be), some
-   bright (they cost 2 towards par) and some twins (light one, both shine, for the cost of one). Pure: every
-   choice is drawn from the generator's rng, and only when a twist is asked for, so the plain game's levels never move.
+/* Deep Sky's twists on a generated sky: some stars bright (they cost 2 towards par) and some twins (light one, both
+   shine, for the cost of one). Pure: every choice is drawn from the generator's rng, and only when a twist is asked for,
+   so the plain game's levels never move.
 
-   The twists are also how a sky gets its one answer. Neither breaks the best cover found so far: a cloud goes only on
-   a star outside it (those never share a line, so clouds never touch), and making such a star bright only makes the
-   covers that use it dearer. So when the sky still has two best answers, the star one of the others uses and the best
-   doesn't is clouded (while clouds are wanted) or made bright, and the sky is solved again, until one answer is
-   left. A sky's plain answers don't have to be unique at all.
-
-   A cloud gives its neighbours away (they must be lit), so clouds are spent sparingly: only to break a tie, never to
-   fill a quota, on the tied star with the fewest lines, and up to the `clouds` share at most. What the player still has
-   to work out is the sky `afterClouds` leaves, and generate.ts rates a clouded sky by that, not by the whole sky.
+   The twists are also how a sky gets its one answer: a sky's plain answers don't have to be unique at all. Making a star
+   outside the best cover bright only makes the covers that use it dearer. So when the sky still has two best answers, a
+   star the other one uses and the best doesn't is made bright, and the sky is solved again, until one answer is left.
 
    Twins are chosen from the sky's plain best answers, which should be many: pairs that only a few of those answers light
    whole, so that joining them singles one answer out, and other pairs as temptations. They sit far apart (side by side,
@@ -25,8 +19,6 @@ import { joinTwins, solve, type SolveResult } from './solver';
 type Shape = Pick<Level, 'nodes' | 'edges' | 'adj'>;
 
 export interface TwistRequest {
-  /** at most this share of the stars clouded, each one to break a tie (0 = none) */
-  clouds: number;
   /** about this share of the stars bright (0 = none) */
   bright: number;
   /** about this share of the stars in twin pairs, MIN_PAIRS to MAX_PAIRS of them (0 = none) */
@@ -43,22 +35,8 @@ export interface Twisted {
 /** Why a twisted sky was turned down. */
 export type TwistMiss = 'blowup' | 'unresolved' | 'dull';
 
-/** What a twisted sky leaves the player to work out, for the star rating: twins joined, then what the clouds give away
-    taken out. */
-export function leftToSolve(g: Shape, twist: LevelTwist): Pick<Level, 'nodes' | 'adj'> {
-  const j = joinTwins(g, twist.twins ?? []);
-  return afterClouds(j.g, twist.clouds.map(c => j.at[c]));
-}
-
-/** The sky a player still has to work out once the clouds have given their neighbours away: the clouded stars and the
-    stars beside them taken out (every line they touch is lit, or can't be). Indices are the remaining stars'. */
-export function afterClouds(g: Pick<Level, 'nodes' | 'adj'>, clouds: readonly number[]): Pick<Level, 'nodes' | 'adj'> {
-  const gone = new Set(clouds);
-  for (const c of clouds) for (const v of g.adj[c]) gone.add(v);
-  const keep = g.nodes.map((_, i) => i).filter(i => !gone.has(i));
-  const at = new Map(keep.map((v, i) => [v, i]));
-  return { nodes: keep.map(v => g.nodes[v]), adj: keep.map(v => g.adj[v].flatMap(u => (at.has(u) ? [at.get(u)!] : []))) };
-}
+/** What a twisted sky leaves the player to work out, for the star rating: the sky with its twins joined. */
+export const leftToSolve = (g: Shape, twist: LevelTwist): Shape => (twist.twins ? joinTwins(g, twist.twins).g : g);
 
 const share = (n: number, f: number) => (f > 0 ? Math.max(1, Math.round(n * f)) : 0);
 
@@ -67,12 +45,6 @@ function draw(rng: Rng, from: number[], count: number): number[] {
   const pool = from.slice(), out: number[] = [];
   while (out.length < count && pool.length) out.push(pool.splice(ri(rng, pool.length), 1)[0]);
   return out;
-}
-
-/** The stars among `from` with the fewest lines: a cloud there gives the fewest stars away. */
-function fewestLines(g: Shape, from: number[]): number[] {
-  const least = Math.min(...from.map(v => g.adj[v].length));
-  return from.filter(v => g.adj[v].length === least);
 }
 
 /** Two pairs at least, so that one can pay and another not; three at most, so they can be told apart. */
@@ -123,16 +95,13 @@ export function twistSky(g: Shape, rng: Rng, req: TwistRequest): Twisted | Twist
   return miss;
 }
 
-/** Break the sky's ties with clouds and bright stars, and check that every twist it was given matters. */
+/** Break the sky's ties with bright stars, and check that every twist it was given matters. */
 function settle(g: Shape, rng: Rng, req: TwistRequest, weight: number[], twins: Edge[]): Twisted | TwistMiss {
   const n = g.nodes.length;
   const paired = new Set(twins.flat());
-  const single = (from: number[]) => (twins.length ? from.filter(v => !paired.has(v)) : from);
-  const clouds: number[] = [];
-  const cloudCap = share(n, req.clouds);
 
   const run = (): SolveResult | null => {
-    try { return solve(g, req.solverCap, { clouds, weight, twins }); } catch { return null; }
+    try { return solve(g, req.solverCap, { weight, twins }); } catch { return null; }
   };
   let r = run();
   if (!r) return 'blowup';
@@ -141,20 +110,14 @@ function settle(g: Shape, rng: Rng, req: TwistRequest, weight: number[], twins: 
     if (step > n) return 'unresolved';
     const inSol = new Set(r.sol);
     const other = r.alts[0] ?? [];
-    const breakers = single(other.filter(v => !inSol.has(v)));
-    const cloudable = req.clouds > 0 && clouds.length < cloudCap ? breakers : [];
-    const brightable = req.bright > 0 ? breakers.filter(v => weight[v] === 1) : [];
-    if (cloudable.length) clouds.push(pick(rng, fewestLines(g, cloudable)));
-    else if (brightable.length) weight[pick(rng, brightable)] = 2;
-    else return 'unresolved';
+    const breakers = req.bright > 0 ? other.filter(v => !inSol.has(v) && !paired.has(v) && weight[v] === 1) : [];
+    if (!breakers.length) return 'unresolved';
+    weight[pick(rng, breakers)] = 2;
     r = run();
     if (!r) return 'blowup';
   }
 
-  /* a clouded star is never lit, so what it would cost means nothing: it is only clouded */
-  const bright = weight.flatMap((w, i) => (w === 2 && !clouds.includes(i) ? [i] : []));
-  /* a cloud day whose sky needed no cloud is a plain sky */
-  if (req.clouds > 0 && !clouds.length) return 'dull';
+  const bright = weight.flatMap((w, i) => (w === 2 ? [i] : []));
   /* a bright-star sky whose answer avoids every bright star plays as "never light a bright one" */
   if (req.bright > 0 && !r.sol.some(v => weight[v] === 2)) return 'dull';
   const pays = twins.filter(([a]) => r.sol.includes(a)).length;
@@ -163,13 +126,13 @@ function settle(g: Shape, rng: Rng, req: TwistRequest, weight: number[], twins: 
     /* the twins have to decide something: solve it as if there were none, and most of those answers must miss par.
        (Never all of them when a single pair pays: then some plain answer always lands on par.) */
     let plain: SolveResult;
-    try { plain = solve(g, req.solverCap, { clouds, weight }); } catch { return 'blowup'; }
+    try { plain = solve(g, req.solverCap, { weight }); } catch { return 'blowup'; }
     const { at } = joinTwins(g, twins);
     const costOf = (cover: number[]) => [...new Map(cover.map(v => [at[v], weight[v]])).values()].reduce((a, b) => a + b, 0);
     const answers = [plain.sol, ...plain.alts];
     if (answers.filter(c => costOf(c) <= r.k).length > answers.length * TWINS_IGNORED) return 'dull';
   }
-  return { twist: { clouds: clouds.sort((a, b) => a - b), bright, ...(twins.length ? { twins } : {}) }, result: r };
+  return { twist: { bright, ...(twins.length ? { twins } : {}) }, result: r };
 }
 
 /** Twisted skies are Deep Sky's: a Tonight schedule or a pool rule that asks for one is refused (the playground and
@@ -177,6 +140,6 @@ function settle(g: Shape, rng: Rng, req: TwistRequest, weight: number[], twins: 
 export function twistErrors(rules: readonly { path: string; options: Partial<GenOptions> }[]): string[] {
   return rules.flatMap(r => {
     const o = resolveOptions(r.options);
-    return (['clouds', 'bright', 'twins'] as const).filter(k => o[k] > 0).map(k => `${r.path}.${k}: Deep Sky twists are only played in Deep Sky`);
+    return (['bright', 'twins'] as const).filter(k => o[k] > 0).map(k => `${r.path}.${k}: Deep Sky twists are only played in Deep Sky`);
   });
 }

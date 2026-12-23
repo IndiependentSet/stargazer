@@ -8,7 +8,7 @@ describe('Deep Sky copy', () => {
     const mon = week.stops[0];
     expect(stopTitle(mon)).toBe(`Mon · ${mon.name} “${mon.nickname}”`);
     expect(stopDetail(mon)).toMatch(/· 4 skies, \d+–\d+ stars$/);
-    expect(twistNames(['clouds', 'noUndo'])).toBe('Clouds + No take-backs');
+    expect(twistNames(['bright', 'noUndo'])).toBe('Bright stars + No take-backs');
     const heart = week.stops[6];
     expect(stopTitle(heart)).toBe(`Sun · Heart of ${week.system}`);
     expect(stopDetail(heart)).toContain('one sky');
@@ -19,12 +19,12 @@ describe('Deep Sky copy', () => {
 describe('weekSummary', () => {
   it('says the headline runs through the week, on which days, and what else the week brings', () => {
     const plan = {
-      headline: 'clouds' as const,
-      stops: [['clouds', 'prelit'], ['bright'], ['bright'], ['clouds', 'bright'], ['clouds', 'noUndo'], ['clouds', 'bright', 'noUndo'], ['clouds', 'bright']]
+      headline: 'twins' as const,
+      stops: [['twins'], ['bright'], ['bright', 'noUndo'], ['bright', 'twins'], ['twins', 'noUndo'], ['bright', 'twins', 'noUndo'], ['bright', 'twins']]
         .map((twists, weekday) => ({ ...planWeek(1).stops[weekday], twists: twists as never })),
     };
     expect(weekSummary(plan)).toEqual({
-      headline: 'Clouds', line: 'Clouded stars can’t be lit: light the stars beside them.',
+      headline: 'Twin stars', line: 'Twins wear the same ring: light one and both shine, for the cost of one.',
       days: 'Mon, Thu, Fri, Sat and Sun', also: 'bright stars and no take-backs',
     });
   });

@@ -23,7 +23,6 @@ export function SchematicView({ level, alt, crossings, placed, dimRest, labels, 
   }, [level]);
   const crossed = useMemo(() => new Set(crossings.flat()), [crossings]);
   const sol = useMemo(() => new Set(level.sol), [level]);
-  const clouds = useMemo(() => new Set(level.twist?.clouds), [level]);
   const bright = useMemo(() => new Set(level.twist?.bright), [level]);
   const twin = useMemo(() => new Map(level.twist?.twins?.flatMap((p, n) => p.map(i => [i, 'ABC'[n]] as const))), [level]);
   const cats = useMemo(() => new Set(placed), [placed]);
@@ -46,14 +45,13 @@ export function SchematicView({ level, alt, crossings, placed, dimRest, labels, 
           <g key={i} onClick={onTapNode && (() => onTapNode(i))}>
             {/* a bigger, invisible target: nodes are small on a phone */}
             {onTapNode && <circle cx={x} cy={y} r={U * 0.48} className={styles.hit} />}
-            {/* Deep Sky: a bright star (costs 2) wears a second ring; a clouded one (can't be lit) is hatched out */}
+            {/* Deep Sky: a bright star (costs 2) wears a second ring, twins a letter per pair */}
             {bright.has(i) && <circle cx={x} cy={y} r={U * 0.4} className={styles.bright} />}
-            <circle cx={x} cy={y} r={U * 0.3}
-              className={cx(styles.node, hired && styles.inSol, dimRest && !hired && styles.outSol, clouds.has(i) && styles.clouded)} />
+            <circle cx={x} cy={y} r={U * 0.3} className={cx(styles.node, hired && styles.inSol, dimRest && !hired && styles.outSol)} />
             {inAlt && <circle cx={x} cy={y} r={U * 0.4} className={styles.inAlt} />}
             {alt && sol.has(i) && !altSet.has(i) && <circle cx={x} cy={y} r={U * 0.4} className={styles.notAlt} />}
             {labels !== 'none' && (
-              <text x={x} y={y} className={styles.nodeLabel}>{clouds.has(i) ? '☁' : twin.has(i) ? twin.get(i) : labels === 'index' ? i : level.adj[i].length}</text>
+              <text x={x} y={y} className={styles.nodeLabel}>{twin.has(i) ? twin.get(i) : labels === 'index' ? i : level.adj[i].length}</text>
             )}
           </g>
         );

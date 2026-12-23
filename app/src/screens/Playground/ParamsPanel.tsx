@@ -103,11 +103,8 @@ export function ParamsPanel({ p, dispatch, onReroll, use = 'playground', banner,
       {!recipe && <HardnessSection p={p} set={set} />}
 
       {free && <section>
-        <h3>Deep Sky twists <Info k="clouds" /></h3>
+        <h3>Deep Sky twists</h3>
         <p className={styles.muted}>Only Deep Sky plays these: Tonight and the pools refuse them.</p>
-        <Row label="Clouded stars" help="clouds" value={pct(p.clouds)}>
-          <Range v={p.clouds} {...L.clouds} on={clouds => set({ clouds })} />
-        </Row>
         <Row label="Bright stars" help="bright" value={pct(p.bright)}>
           <Range v={p.bright} {...L.bright} on={bright => set({ bright })} />
         </Row>

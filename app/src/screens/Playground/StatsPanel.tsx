@@ -19,7 +19,7 @@ export function StatsPanel({ outcome, wallMs }: { outcome: Outcome; wallMs: numb
           <h3>Graph</h3>
           <Line k="Nodes / edges" v={`${stats.nodes} / ${stats.edges}`} />
           <Line k={isCosted(level) ? 'Par (cheapest cover)' : 'Par (min cover)'} v={level.k} help="stat.par" />
-          {level.twist && <Line k="Clouded · bright · twin pairs" v={`${level.twist.clouds.length} · ${level.twist.bright.length} · ${level.twist.twins?.length ?? 0}`} help="stat.twist" />}
+          {level.twist && <Line k="Bright · twin pairs" v={`${level.twist.bright.length} · ${level.twist.twins?.length ?? 0}`} help="stat.twist" />}
           <Line k="Optimal covers" v={report.optima} help="stat.optima" />
           <Line k="Stars" v={'★'.repeat(level.stars)} help="stat.stars" />
           {greedy !== null && !level.twist && <Line k="Greedy cover" v={greedy === level.k ? `${greedy} (solves it)` : `${greedy} (+${greedy - level.k})`} help="stat.greedy" />}

@@ -21,7 +21,7 @@ export function useDeepSkyLevels(week: number, stop: DeepSkyStop, build: Builder
           const r = await build(req, { signal: ctrl.signal });
           if (ctrl.signal.aborted) return;
           if (r.ok && r.data.level) {
-            const level = withStopRules(r.data.level, stop, req.seed);
+            const level = withStopRules(r.data.level, stop);
             setLevels(prev => prev.map((x, j) => (j === i ? level : x)));
             break;
           }

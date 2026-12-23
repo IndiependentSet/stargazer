@@ -8,15 +8,13 @@ import { CORE_R, HALO_R, skyOf, type Box } from './sky';
 import { useLoupe } from './useLoupe';
 import styles from './SkyBoard.module.css';
 
-/** A small cloud, about 32 units across, centred on a star (Deep Sky: a clouded star can't be lit). */
-export const CLOUD_PATH = 'M-16 7 C-19 7 -19 -1 -13 -1 C-13 -8 -4 -10 -1 -5 C2 -12 13 -10 12 -2 C18 -2 19 7 14 7 Z';
 /** how much bigger a bright star (Deep Sky: costs 2) is drawn */
 const BRIGHT = 1.35;
 
 /** A four-point star, 15 units from tip to centre. */
 export const STAR_PATH = 'M0 -15 C1.6 -4 4 -1.6 15 0 C4 1.6 1.6 4 0 15 C-1.6 4 -4 1.6 -15 0 C-4 -1.6 -1.6 -4 0 -15 Z';
 
-/** Twins: which pair each star is in (0, 1, 2), and the arc that joins a pair, bowed off the straight line so it never
+/** The arc that joins a pair of twins, bowed off the straight line so it never
     reads as one of the sky's lines. */
 function twinArc(a: { x: number; y: number }, b: { x: number; y: number }): string {
   const bow = 0.16;
@@ -46,18 +44,16 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const glowId = 'sg-glow' + uid, artId = 'sg-art' + uid;
   const sky = skyOf(level, placed, { box, tight: true });
-  const clouded = new Set(level.twist?.clouds), bright = new Set(level.twist?.bright), prelit = new Set(level.twist?.prelit);
+  const bright = new Set(level.twist?.bright);
   const twins = level.twist?.twins ?? [];
   const pairOf = new Map(twins.flatMap((p, n) => p.map(i => [i, n] as const)));
-  /* a clouded star can't be lit: its taps (and the loupe's) go nowhere */
-  const tap = (i: number) => { if (!clouded.has(i)) onTapStar(i); };
   const at = (i: number | null) => (i == null ? null : sky.stars[i]);
   const [svg, setSvg] = useState<SVGSVGElement | null>(null);
   const ppu = box ? pxPerUnit(sky.viewBox, box) : 0;
   const reach = reachOf(sky.hit);
   const { open, handlers } = useLoupe(svg, !!box && isTight(sky.hit, ppu), box ? `${box.w}x${box.h}` : '', t => {
     const star = pickStar(sky.stars, t.world, reach);
-    if (star != null) tap(star);
+    if (star != null) onTapStar(star);
   });
   const pick = open && at(pickStar(sky.stars, open.world, reach));
   const s = sky.scale;
@@ -109,12 +105,6 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
       {focusAt && <circle className={styles.focus} cx={focusAt.x} cy={focusAt.y} r={22 * s} strokeWidth={2 * s} />}
       {sky.stars.map(n => {
         const size = n.size * (bright.has(n.i) ? BRIGHT : 1);
-        if (clouded.has(n.i)) return (
-          <g key={n.i} data-clouded={n.i}>
-            <circle cx={n.x} cy={n.y} r={CORE_R * s * size * 0.6} className={styles.dim} />
-            <path d={CLOUD_PATH} transform={`translate(${n.x} ${n.y}) scale(${s * size})`} className={styles.cloud} />
-          </g>
-        );
         const ring = bright.has(n.i) && (
           <circle cx={n.x} cy={n.y} r={(HALO_R + 4) * s * size} className={styles.brightRing} strokeWidth={2 * s} data-bright={n.i} />
         );
@@ -135,7 +125,6 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
             <path d={STAR_PATH} transform={`translate(${n.x} ${n.y}) scale(${s * size})`} className={styles.starShape} />
             {ring}
             {twin}
-            {prelit.has(n.i) && <circle cx={n.x} cy={n.y} r={(HALO_R + 2) * s * size} className={styles.prelitRing} strokeWidth={1.5 * s} strokeDasharray={`${3 * s} ${3 * s}`} data-prelit={n.i} />}
           </g>
         ) : (
           <g key={n.i}>
@@ -149,9 +138,9 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
       </g>
       {sky.stars.map(n => (
         <circle key={'t' + n.i} className={styles.hit} cx={n.x} cy={n.y} r={sky.hit}
-          role="button" tabIndex={-1} aria-pressed={n.lit} aria-disabled={clouded.has(n.i) || undefined}
-          aria-label={(clouded.has(n.i) ? 'Clouded star ' : prelit.has(n.i) ? 'Pre-lit star ' : bright.has(n.i) ? 'Bright star ' : pairOf.has(n.i) ? 'Twin star ' : 'Star ') + (n.i + 1)
-            + (pairOf.has(n.i) ? `, twin of star ${twinOf(level, n.i)! + 1}` : '')} onClick={() => tap(n.i)} />
+          role="button" tabIndex={-1} aria-pressed={n.lit}
+          aria-label={(bright.has(n.i) ? 'Bright star ' : pairOf.has(n.i) ? 'Twin star ' : 'Star ') + (n.i + 1)
+            + (pairOf.has(n.i) ? `, twin of star ${twinOf(level, n.i)! + 1}` : '')} onClick={() => onTapStar(n.i)} />
       ))}
     </svg>
     {open && box && <Loupe artId={artId} touch={open} pick={pick || null} scale={s} ppu={ppu} board={box} />}

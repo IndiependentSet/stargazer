@@ -1,4 +1,4 @@
-import { coverCost, coveredEdges, prelitOf } from '../../../domain/cover';
+import { coverCost, coveredEdges } from '../../../domain/cover';
 import { rngFromSeed } from '../../../domain/rng';
 import type { Hint, HintTier, Level, SiteResult } from '../../../domain/types';
 import { skyLayout } from './warp';
@@ -175,10 +175,8 @@ export function countMessage(k: number, lit: number, n: number): string {
 /** A Deep Sky sky's rules, said before the player lights anything. */
 export function twistRules(t: NonNullable<Level['twist']>): string {
   const rules = [
-    t.clouds.length ? 'Clouded stars can’t be lit: light the stars beside them.' : '',
     t.bright.length ? 'A bright star counts 2 towards par.' : '',
     t.twins?.length ? 'Twins wear the same ring: light one and both shine, for the cost of one.' : '',
-    t.prelit?.length ? 'Some stars start lit, and stay lit.' : '',
     t.noUndo ? 'No take-backs: a lit star stays lit.' : '',
   ].filter(Boolean);
   return rules.length ? rules.join(' ') : 'Tap a star to light it. Every line it touches will glow.';
@@ -194,7 +192,7 @@ export function skyMessage(lv: Level | null, placed: number[], hint: Hint | null
   if (scope === 'count' && counted && dark) return countMessage(lv.k, coverCost(lv, placed), counted.length);
   if (scope === 'spot' && hint?.kind === 'reveal') return 'The ringed star is part of a par answer.';
   if (scope === 'sweep' && dark) return `${plural(dark, 'dark line')} highlighted. Each needs a lit star at one end.`;
-  if (lv.twist && placed.length === prelitOf(lv).length) return twistRules(lv.twist);
+  if (lv.twist && !placed.length) return twistRules(lv.twist);
   if (!placed.length) return turnHint ? 'Turn your phone sideways for a bigger sky.' : 'Tap a star to light it. Every line it touches will glow.';
   if (dark) return `${plural(dark, 'line')} still dark. Light a star at either end.`;
   if (coverCost(lv, placed) > lv.k) return lv.twist?.noUndo

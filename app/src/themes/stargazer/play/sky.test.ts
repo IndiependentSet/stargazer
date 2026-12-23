@@ -146,12 +146,12 @@ describe('countMessage', () => {
 
 describe('twisted skies', () => {
   it('says a sky\'s rules before anything is lit, then counts cost', () => {
-    const t = { ...path, k: 2, twist: { clouds: [0], bright: [2] } };
-    expect(skyMessage(t, [], null, null, '')).toBe('Clouded stars can’t be lit: light the stars beside them. A bright star counts 2 towards par.');
+    const t = { ...path, k: 2, twist: { bright: [2] } };
+    expect(skyMessage(t, [], null, null, '')).toBe('A bright star counts 2 towards par.');
     expect(skyMessage(t, [1, 2], null, null, '')).toBe('The whole figure shows. Par is 2. Can you dim one and still show it all?');
-    const warm = { ...path, twist: { clouds: [], bright: [], prelit: [1], noUndo: true } };
-    expect(skyMessage(warm, [1], null, null, '')).toBe('Some stars start lit, and stay lit. No take-backs: a lit star stays lit.');
-    expect(twistRules({ clouds: [], bright: [] })).toBe('Tap a star to light it. Every line it touches will glow.');
+    const strict = { ...path, twist: { bright: [], twins: [[0, 2]] as [number, number][], noUndo: true } };
+    expect(skyMessage(strict, [], null, null, '')).toBe('Twins wear the same ring: light one and both shine, for the cost of one. No take-backs: a lit star stays lit.');
+    expect(twistRules({ bright: [] })).toBe('Tap a star to light it. Every line it touches will glow.');
   });
 });
 

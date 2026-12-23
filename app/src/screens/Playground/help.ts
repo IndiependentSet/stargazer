@@ -85,16 +85,10 @@ export const HELP: Record<HelpKey, HelpEntry> = {
     effect: 'Above the limit the generator repairs the graph where two covers disagree: gadgets hang a spur (the leaf rule then forces that node), free adds a path. With a few optima the level stays fair (any of them scores par) but the last moves can become "either works". The schematic\'s other optima mark where each differs.',
     game: '1. Uniqueness is what makes a level deducible rather than a guess, and the telescope’s Spot assumes it.',
   },
-  clouds: {
-    title: 'Clouded stars (Deep Sky)',
-    what: 'Up to this share of the stars is hidden behind a cloud: a clouded star can’t be lit, so every star it shares a line with has to be. The schematic hatches them out (☁); the sky draws a cloud over them.',
-    effect: 'A cloud gives its neighbours away, so clouds are spent only to break ties: while the sky has two best answers, the star a rival answer uses (and the best one doesn’t) with the fewest lines is clouded, up to this share, then bright stars if those are on. A sky that needed no cloud is turned down ("twist"). Clouds only ever go on stars outside the answer, so they never touch each other. No repairs, greedy and bound are skipped (they measure the plain puzzle), and the star rating is of what the clouds leave (the clouded stars and their neighbours taken out), which must be at least the difficulty asked for.',
-    game: 'Off. Only Deep Sky plays twisted skies: Tonight and the pools refuse any rule that turns this on.',
-  },
   bright: {
     title: 'Bright stars (Deep Sky)',
     what: 'About this share of the stars is bright: lighting one costs 2 towards par instead of 1. Par becomes a cost, so the play bar reads "Cost", and sometimes two dim stars beat one bright one.',
-    effect: 'Picked at random first, then the sky is solved by cost. While it has two best answers, a star a rival answer uses (and the best one doesn’t) is made bright, which makes that rival dearer. A sky whose answer lights no bright star at all is turned down ("twist"): "never light a bright one" would solve it.',
+    effect: 'Picked at random first, then the sky is solved by cost. While it has two best answers, a star a rival answer uses (and the best one doesn’t) is made bright, which makes that rival dearer. A sky whose answer lights no bright star at all is turned down ("twist"): "never light a bright one" would solve it. No repairs, and greedy and bound are skipped (they measure the plain puzzle).',
     game: 'Off. Only Deep Sky plays twisted skies: Tonight and the pools refuse any rule that turns this on.',
   },
   twins: {
@@ -232,7 +226,7 @@ export const HELP: Record<HelpKey, HelpEntry> = {
   play: {
     title: 'Play-test',
     what: 'Tap a node, in either view, to light that star; tap again to dim it. A line is lit once a star at either end is lit. Light every line with as few stars as you can.',
-    effect: 'Par is the size of the minimum cover. "At par" means you charted it with exactly par stars; more is "over par" (the game takes 5 points off per extra star). Your lit stars carry over when you switch between Schematic and Sky, and reset when a new graph is generated. With Deep Sky twists, a clouded star can’t be lit, and with bright stars the bar reads "Cost": a bright star counts 2 towards par.',
+    effect: 'Par is the size of the minimum cover. "At par" means you charted it with exactly par stars; more is "over par" (the game takes 5 points off per extra star). Your lit stars carry over when you switch between Schematic and Sky, and reset when a new graph is generated. With Deep Sky twists, the bar reads "Cost": a bright star counts 2 towards par, a lit pair of twins 1.',
   },
   solution: {
     title: 'Solution',
@@ -357,8 +351,8 @@ export const HELP: Record<HelpKey, HelpEntry> = {
     what: 'gen = time inside the generator. wall = from request to result, including starting the background worker.',
   },
   'stat.twist': {
-    title: 'Clouded · bright · twin pairs',
-    what: 'How many stars the Deep Sky twists clouded and made bright on this sky, counting the ones added to break ties, and how many pairs of twins it has.',
+    title: 'Bright · twin pairs',
+    what: 'How many stars the Deep Sky twists made bright on this sky, counting the ones added to break ties, and how many pairs of twins it has.',
     effect: 'Par is a cost when there are bright stars: every bright star in the answer counts 2. A lit pair of twins counts 1.',
   },
   'stat.rejected': {

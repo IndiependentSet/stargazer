@@ -71,7 +71,7 @@ describe('the telescope counts', () => {
     /* the path 0-1-2-3 with 0 and 2 twins: one light does it all, so only one line may be marked */
     const path = { nodes: [0, 1, 2, 3].map(c => ({ c, r: 0 })), edges: [[0, 1], [1, 2], [2, 3]] as [number, number][] };
     expect(hintDarkMatching(path, [])).toHaveLength(2);
-    expect(hintDarkMatching({ ...path, twist: { clouds: [], bright: [], twins: [[0, 2]] } }, [])).toHaveLength(1);
+    expect(hintDarkMatching({ ...path, twist: { bright: [], twins: [[0, 2]] } }, [])).toHaveLength(1);
   });
 
   it('counts nothing once the figure is complete', () => {

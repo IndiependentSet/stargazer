@@ -28,7 +28,6 @@ import styles from './Stargazer.module.css';
 
 const OUT_OF_POWER = 'The telescope is out of power. Dim a star first.';
 const NO_TAKE_BACKS = 'No take-backs: a lit star stays lit. Dim all starts this sky over.';
-const STAYS_LIT = 'That star started lit, and it stays lit.';
 
 export interface PlayAction { label: string; onClick?: () => void; disabled?: boolean }
 
@@ -110,7 +109,7 @@ export function SkyPlay({ session, userId, locked = false, tone = 'night', activ
 
   const cleared = !!level && isCleared(level, state.placed);
   const act = () => { if (primary && !primary.disabled && primary.onClick) primary.onClick(); };
-  const reset = () => { dispatch({ type: 'reset', lv: level }); if (!locked) setPicked(null); };
+  const reset = () => { dispatch({ type: 'reset' }); if (!locked) setPicked(null); };
   const point = (s: Scope) => {
     if (!level || locked) return;
     if (s === 'count' && scope === 'count') { setPicked(null); return; }   // Count pressed again puts it away
@@ -149,7 +148,7 @@ export function SkyPlay({ session, userId, locked = false, tone = 'night', activ
   const compact = !!level && level.nodes.length >= BIG_SKY;
   const upright = useMediaQuery(UPRIGHT_PHONE);
   const notice = state.msg === REFUSED_MSG ? (level?.twist?.noUndo ? NO_TAKE_BACKS : OUT_OF_POWER)
-    : state.msg === FIXED_MSG ? (level?.twist?.noUndo ? NO_TAKE_BACKS : STAYS_LIT)
+    : state.msg === FIXED_MSG ? NO_TAKE_BACKS
     : state.msg.startsWith(SAVE_FAILED) ? state.msg : '';
   /* par counts cost when a sky has bright stars or twins (a plain sky's cost is its count) */
   const costed = !!level && isCosted(level);

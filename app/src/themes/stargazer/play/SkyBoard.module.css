@@ -29,10 +29,8 @@
 .litStar { animation: light .35s ease-out; transform-box: fill-box; transform-origin: center; }
 
 .hit { fill: transparent; cursor: pointer; outline: none; }
-.hit[aria-disabled] { cursor: not-allowed; }
 
-/* Deep Sky's twists: a clouded star (can't be lit) and a bright one (costs 2) */
-.cloud { fill: var(--sg-text-faint); opacity: .7; stroke: var(--sg-night-0); stroke-width: 1.5; }
+/* Deep Sky: a bright star (costs 2) */
 .brightRing { fill: none; stroke: var(--sg-gold-dim); }
 /* Deep Sky: twin stars, a colour per pair */
 .twin0 { --twin: var(--sg-mint); }
@@ -41,8 +39,6 @@
 .twinArc { fill: none; stroke: var(--twin); stroke-linecap: round; opacity: .45; }
 .twinRing { fill: none; stroke: var(--twin); }
 .twinMoon { fill: var(--twin); stroke: var(--sg-night-0); stroke-width: 1; }
-/* Deep Sky: a star that started lit, and stays lit */
-.prelitRing { fill: none; stroke: var(--sg-cream); opacity: .75; }
 
 @keyframes sweep { to { stroke-dashoffset: -22; } }
 @keyframes pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }

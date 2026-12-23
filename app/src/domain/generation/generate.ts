@@ -46,7 +46,7 @@ export function generateWith(rng: Rng, target: number, diff: number, opts: Parti
   const t0 = now(), started = Date.now();
   const menu = cfg.menu ? cfg.menu.filter(isGadget) : menuFor(diff);
   const extra = cfg.extraEdges ?? (diff === 3 ? 0.8 : 0);
-  const twisting = cfg.clouds > 0 || cfg.bright > 0 || cfg.twins > 0;
+  const twisting = cfg.bright > 0 || cfg.twins > 0;
   const report: GenReport = {
     attempts: 0, repairs: 0, ms: 0, fallback: false, optima: 0, visits: 0,
     rejected: { degenerate: 0, blowup: 0, unresolved: 0, filter: 0, minDegree: 0, stars: 0, size: 0, greedy: 0, bound: 0, twist: 0 },
@@ -86,14 +86,14 @@ export function generateWith(rng: Rng, target: number, diff: number, opts: Parti
         try { r = solve(g, cfg.solverCap); } catch { report.rejected.blowup++; break; }
       }
       if (twist || cfg.maxOptima === 0 || r.count <= cfg.maxOptima) {
-        /* a twisted sky is rated by what it leaves to work out: twins joined, what the clouds give away taken out */
+        /* a twisted sky is rated by what it leaves to work out: twins joined */
         const d = difficulty(twist ? leftToSolve(g, twist) : g), n = g.nodes.length;
         const lv: Level = { nodes: g.nodes.map(p => ({ c: p.c, r: p.r })), edges: g.edges.map(e => [e[0], e[1]] as Edge),
                      adj: g.adj.map(a => a.slice()), k: r.k, sol: r.sol, stars: d, ...(twist ? { twist } : {}) };
         if (accept && !accept(lv)) { report.rejected.filter++; break; }
         const degOk = minDegreeOf(g) >= cfg.minDegree;
         /* greedy and the bound measure the plain puzzle (a count of stars), so they say nothing about a twisted one; the
-           star rating does (of what the clouds leave): a twisted sky must be at least as hard as asked */
+           star rating does: a twisted sky must be at least as hard as asked */
         const starsOk = !cfg.matchStars || (twist ? d >= diff : d === diff);
         const sizeOk = n >= (target <= 8 ? target : target - 1) && n <= target + 2;
         const greedyOk = !!twist || !cfg.greedyMustFail || greedyCover(lv) > lv.k;

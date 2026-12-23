@@ -36,6 +36,6 @@ export { generate, type GenerateRequest, type GenerateResult } from './generate'
 export { KEPT_OPTIMA, difficulty, joinTwins, solve, type SolveResult } from './solver';
 export { compareHardness, greedyCover, levelHardness, matchingBound } from './hardness';
 
-// Deep Sky's twists (clouded and bright stars): the playground only, for now
-export { MAX_PAIRS, TWINS_IGNORED, afterClouds, leftToSolve, twistErrors, twistSky, type TwistMiss, type TwistRequest, type Twisted } from './twist';
+// Deep Sky's twists (bright stars and twins)
+export { MAX_PAIRS, TWINS_IGNORED, leftToSolve, twistErrors, twistSky, type TwistMiss, type TwistRequest, type Twisted } from './twist';
 export type { SolveTwist } from './solver';

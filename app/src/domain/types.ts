@@ -23,16 +23,12 @@ export interface Level {
   _score?: number;
 }
 
-/** A level's twists: clouded stars can't be lit (so every star next to one must be); a bright star costs 2 towards
-    par. Node indices, sorted. The generator makes clouds and bright stars; a Deep Sky stop adds the other two to the
-    skies it was given (deepSky/levels.ts). */
+/** A level's twists: a bright star costs 2 towards par, twins light together. Node indices, sorted. The generator makes
+    these; no take-backs is added by the Deep Sky stop a sky belongs to (deepSky/levels.ts). */
 export interface LevelTwist {
-  clouds: number[];
   bright: number[];
-  /** stars that start lit (the week's warm-up): part of the answer, and they can't be dimmed */
-  prelit?: number[];
   /** twin stars, two by two: lighting or dimming one does both, and a lit pair counts as one star towards par. A twin is
-      never clouded or bright, and in no other pair. */
+      never bright, and in no other pair. */
   twins?: Edge[];
   /** no take-backs: a lit star can't be dimmed again (Dim all still starts the sky over) */
   noUndo?: boolean;
@@ -85,8 +81,6 @@ export interface GenOptions {
   solverCap: number;
   /** honour budgetMs (true) or be purely attempt-limited and so seed-reproducible (false) */
   clock: boolean;
-  /** Deep Sky twist: about this share of the stars clouded (can't be lit); 0 = off. Only Deep Sky plays them. */
-  clouds: number;
   /** Deep Sky twist: about this share of the stars bright (cost 2 towards par); 0 = off. Only Deep Sky plays them. */
   bright: number;
   /** Deep Sky twist: about this share of the stars in twin pairs (light one, both shine, for the cost of one); 0 = off.

@@ -1,5 +1,5 @@
 /* Play-testing a generated level by hand, in either view. Pure. */
-import { coverCost, coveredEdges, isClouded, isCosted, litWith } from '../../domain/cover';
+import { coverCost, coveredEdges, isCosted, litWith } from '../../domain/cover';
 import type { Level } from '../../domain/types';
 
 /** Light a star, or dim the one already lit (and its twin with it, Deep Sky). */
@@ -7,9 +7,6 @@ export function togglePlaced(placed: readonly number[], node: number, lv: Pick<L
   const nodes = litWith(lv, node);
   return placed.includes(node) ? placed.filter(n => !nodes.includes(n)) : [...placed, ...nodes];
 }
-
-/** Whether a tap on this star does anything: a clouded star (Deep Sky) can't be lit. */
-export const lightable = (lv: Pick<Level, 'twist'>, node: number): boolean => !isClouded(lv, node);
 
 export interface PlayStatus {
   /** what the lit stars cost: their number, or with bright stars (2 each) or twins (1 a pair) their cost */
