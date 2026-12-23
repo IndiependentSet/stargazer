@@ -1,4 +1,4 @@
-import { coverCost, coveredEdges, isCleared, isClouded, isFixed, prelitOf, starCost } from '../../domain/cover';
+import { coverCost, coveredEdges, isCleared, isClouded, isFixed, litWith, prelitOf, starCost } from '../../domain/cover';
 import { keepBest, scoreRun } from '../../domain/scoring';
 import { SITE_COUNT } from '../../domain/sites';
 import type { Hint, HintTier, Level, SiteResult } from '../../domain/types';
@@ -69,9 +69,12 @@ function tap(s: GameState, lv: Level, node: number): GameState {
   /* a pre-lit star, or anything lit with no take-backs, stays */
   if (at >= 0 && isFixed(lv, node)) return { ...s, msg: FIXED_MSG, focus: node, event: { seq, kind: 'refused' } };
 
+  /* a twin star is lit and dimmed with its twin */
+  const nodes = litWith(lv, node);
+
   /* tapping a cat sends it home */
   if (at >= 0) {
-    const placed = s.placed.filter((_, i) => i !== at);
+    const placed = s.placed.filter(v => !nodes.includes(v));
     return {
       ...s, placed, msg: '', focus: node,
       hint: s.hint && s.hint.kind === 'reveal' ? null : s.hint,
@@ -79,13 +82,13 @@ function tap(s: GameState, lv: Level, node: number): GameState {
     };
   }
   if (isCleared(lv, s.placed)) return s;
-  /* the budget is a cost: a bright star counts 2 (for a plain level, cost is the count) */
+  /* the budget is a cost: a bright star counts 2, a pair of twins 1 (for a plain level, cost is the count) */
   if (coverCost(lv, s.placed) + starCost(lv, node) > lv.k + OVER_PAR_ALLOWANCE) {
     return { ...s, msg: REFUSED_MSG, focus: node, event: { seq, kind: 'refused' } };
   }
 
   const before = coveredEdges(lv, s.placed).size;
-  const placed = [...s.placed, node];
+  const placed = [...s.placed, ...nodes];
   const gained = coveredEdges(lv, placed).size - before;
   const base = { ...s, placed, focus: node, hint: null, msg: '' };
 

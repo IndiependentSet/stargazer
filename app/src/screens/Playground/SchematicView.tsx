@@ -25,6 +25,7 @@ export function SchematicView({ level, alt, crossings, placed, dimRest, labels, 
   const sol = useMemo(() => new Set(level.sol), [level]);
   const clouds = useMemo(() => new Set(level.twist?.clouds), [level]);
   const bright = useMemo(() => new Set(level.twist?.bright), [level]);
+  const twin = useMemo(() => new Map(level.twist?.twins?.flatMap((p, n) => p.map(i => [i, 'ABC'[n]] as const))), [level]);
   const cats = useMemo(() => new Set(placed), [placed]);
   const altSet = useMemo(() => new Set(alt ?? []), [alt]);
   const P = (i: number) => ({ x: level.nodes[i].c * U, y: level.nodes[i].r * U });
@@ -52,7 +53,7 @@ export function SchematicView({ level, alt, crossings, placed, dimRest, labels, 
             {inAlt && <circle cx={x} cy={y} r={U * 0.4} className={styles.inAlt} />}
             {alt && sol.has(i) && !altSet.has(i) && <circle cx={x} cy={y} r={U * 0.4} className={styles.notAlt} />}
             {labels !== 'none' && (
-              <text x={x} y={y} className={styles.nodeLabel}>{clouds.has(i) ? '☁' : labels === 'index' ? i : level.adj[i].length}</text>
+              <text x={x} y={y} className={styles.nodeLabel}>{clouds.has(i) ? '☁' : twin.has(i) ? twin.get(i) : labels === 'index' ? i : level.adj[i].length}</text>
             )}
           </g>
         );

@@ -97,6 +97,12 @@ export const HELP: Record<HelpKey, HelpEntry> = {
     effect: 'Picked at random first, then the sky is solved by cost. While it has two best answers, a star a rival answer uses (and the best one doesn’t) is made bright, which makes that rival dearer. A sky whose answer lights no bright star at all is turned down ("twist"): "never light a bright one" would solve it.',
     game: 'Off. Only Deep Sky plays twisted skies: Tonight and the pools refuse any rule that turns this on.',
   },
+  twins: {
+    title: 'Twin stars (Deep Sky)',
+    what: 'About this share of the stars is in twin pairs (two or three pairs): light either star and both shine, for the cost of one. The two sit far apart, because side by side a pair would play like one ordinary star.',
+    effect: 'The sky starts with several plain best answers; pairs are picked that only a few of them light whole, so that joining each pair into one star singles one answer out. The last pair is a temptation. Turned down ("twist"): an answer that lights every pair or none, and a sky where most plain best answers (twins ignored) still land on par. The star rating is of the joined sky.',
+    game: 'Off. Only Deep Sky plays twisted skies: Tonight and the pools refuse any rule that turns this on.',
+  },
   greedyMustFail: {
     title: 'Greedy must fail',
     what: 'Reject a level if always taking the junction with the most open paths already reaches par.',
@@ -351,14 +357,14 @@ export const HELP: Record<HelpKey, HelpEntry> = {
     what: 'gen = time inside the generator. wall = from request to result, including starting the background worker.',
   },
   'stat.twist': {
-    title: 'Clouded · bright stars',
-    what: 'How many stars the Deep Sky twists clouded and made bright on this sky, counting the ones added to break ties.',
-    effect: 'Par is a cost when there are bright stars: every bright star in the answer counts 2.',
+    title: 'Clouded · bright · twin pairs',
+    what: 'How many stars the Deep Sky twists clouded and made bright on this sky, counting the ones added to break ties, and how many pairs of twins it has.',
+    effect: 'Par is a cost when there are bright stars: every bright star in the answer counts 2. A lit pair of twins counts 1.',
   },
   'stat.rejected': {
     title: 'Rejected',
     what: 'Why candidates were thrown away, counted across the whole run.',
-    effect: 'degenerate: too few edges or an isolated node. blowup: solver hit its cap. unresolved: a tie that no repair could break. filter: an accept rule said no. minDegree / stars / size / greedy / bound: few enough optima, but a node stayed under the min degree, the solving technique differed, the size was off, greedy solved it, or par sat too close to the matching bound. These five are kept as fallbacks. twist: the Deep Sky twists couldn’t leave one best answer, or left a bright-star sky whose answer lights no bright star.',
+    effect: 'degenerate: too few edges or an isolated node. blowup: solver hit its cap. unresolved: a tie that no repair could break. filter: an accept rule said no. minDegree / stars / size / greedy / bound: few enough optima, but a node stayed under the min degree, the solving technique differed, the size was off, greedy solved it, or par sat too close to the matching bound. These five are kept as fallbacks. twist: the Deep Sky twists couldn’t leave one best answer, left a bright-star sky whose answer lights no bright star, or left twins that don’t matter.',
   },
 
   /* ---------- the generation config page ---------- */

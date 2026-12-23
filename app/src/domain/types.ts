@@ -31,6 +31,9 @@ export interface LevelTwist {
   bright: number[];
   /** stars that start lit (the week's warm-up): part of the answer, and they can't be dimmed */
   prelit?: number[];
+  /** twin stars, two by two: lighting or dimming one does both, and a lit pair counts as one star towards par. A twin is
+      never clouded or bright, and in no other pair. */
+  twins?: Edge[];
   /** no take-backs: a lit star can't be dimmed again (Dim all still starts the sky over) */
   noUndo?: boolean;
 }
@@ -86,6 +89,9 @@ export interface GenOptions {
   clouds: number;
   /** Deep Sky twist: about this share of the stars bright (cost 2 towards par); 0 = off. Only Deep Sky plays them. */
   bright: number;
+  /** Deep Sky twist: about this share of the stars in twin pairs (light one, both shine, for the cost of one); 0 = off.
+      Only Deep Sky plays them. */
+  twins: number;
 }
 
 /** How a generate() run went: what it tried, and why candidates were thrown away. */

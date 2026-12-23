@@ -1,5 +1,7 @@
 import { memo, useId, useState } from 'react';
+import { twinOf } from '../../../domain/cover';
 import type { Level } from '../../../domain/types';
+import { cx } from '../kit/cx';
 import { Loupe } from './Loupe';
 import { isTight, pickStar, pxPerUnit, reachOf } from './loupe';
 import { CORE_R, HALO_R, skyOf, type Box } from './sky';
@@ -13,6 +15,14 @@ const BRIGHT = 1.35;
 
 /** A four-point star, 15 units from tip to centre. */
 export const STAR_PATH = 'M0 -15 C1.6 -4 4 -1.6 15 0 C4 1.6 1.6 4 0 15 C-1.6 4 -4 1.6 -15 0 C-4 -1.6 -1.6 -4 0 -15 Z';
+
+/** Twins: which pair each star is in (0, 1, 2), and the arc that joins a pair, bowed off the straight line so it never
+    reads as one of the sky's lines. */
+function twinArc(a: { x: number; y: number }, b: { x: number; y: number }): string {
+  const bow = 0.16;
+  return `M${a.x} ${a.y}Q${(a.x + b.x) / 2 + (b.y - a.y) * bow} ${(a.y + b.y) / 2 - (b.x - a.x) * bow} ${b.x} ${b.y}`;
+}
+const TWIN_CLASS = [styles.twin0, styles.twin1, styles.twin2];
 
 interface Props {
   level: Level;
@@ -37,6 +47,8 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
   const glowId = 'sg-glow' + uid, artId = 'sg-art' + uid;
   const sky = skyOf(level, placed, { box, tight: true });
   const clouded = new Set(level.twist?.clouds), bright = new Set(level.twist?.bright), prelit = new Set(level.twist?.prelit);
+  const twins = level.twist?.twins ?? [];
+  const pairOf = new Map(twins.flatMap((p, n) => p.map(i => [i, n] as const)));
   /* a clouded star can't be lit: its taps (and the loupe's) go nowhere */
   const tap = (i: number) => { if (!clouded.has(i)) onTapStar(i); };
   const at = (i: number | null) => (i == null ? null : sky.stars[i]);
@@ -64,6 +76,10 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
         </radialGradient>
       </defs>
       <g id={artId}>
+      {twins.map(([a, b], n) => (
+        <path key={'w' + n} className={cx(styles.twinArc, TWIN_CLASS[n])} d={twinArc(sky.stars[a], sky.stars[b])}
+          strokeWidth={1.5 * s} strokeDasharray={`${4 * s} ${7 * s}`} data-twins={n} />
+      ))}
       {dark.map(l => (
         <line key={l.i} className={styles.lineDark} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2}
           strokeWidth={2.5 * s} strokeDasharray={`${2 * s} ${9 * s}`} />
@@ -102,11 +118,23 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
         const ring = bright.has(n.i) && (
           <circle cx={n.x} cy={n.y} r={(HALO_R + 4) * s * size} className={styles.brightRing} strokeWidth={2 * s} data-bright={n.i} />
         );
+        /* twins: a ring in the pair's colour with one, two or three moons on it, so colour is never the only sign */
+        const pair = pairOf.get(n.i), rr = (HALO_R + 6) * s * size;
+        const twin = pair != null && (
+          <g className={TWIN_CLASS[pair]} data-twin={pair}>
+            <circle cx={n.x} cy={n.y} r={rr} className={styles.twinRing} strokeWidth={2.5 * s} />
+            {Array.from({ length: pair + 1 }, (_, m) => {
+              const t = -Math.PI / 4 + (m - pair / 2) * 0.6;
+              return <circle key={m} cx={n.x + Math.cos(t) * rr} cy={n.y + Math.sin(t) * rr} r={4 * s} className={styles.twinMoon} />;
+            })}
+          </g>
+        );
         return n.lit ? (
           <g key={n.i} className={styles.litStar}>
             <circle cx={n.x} cy={n.y} r={40 * s * size / n.size} fill={`url(#${glowId})`} />
             <path d={STAR_PATH} transform={`translate(${n.x} ${n.y}) scale(${s * size})`} className={styles.starShape} />
             {ring}
+            {twin}
             {prelit.has(n.i) && <circle cx={n.x} cy={n.y} r={(HALO_R + 2) * s * size} className={styles.prelitRing} strokeWidth={1.5 * s} strokeDasharray={`${3 * s} ${3 * s}`} data-prelit={n.i} />}
           </g>
         ) : (
@@ -114,6 +142,7 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
             <circle cx={n.x} cy={n.y} r={HALO_R * s * size} className={styles.halo} />
             <circle cx={n.x} cy={n.y} r={CORE_R * s * size} className={styles.dim} />
             {ring}
+            {twin}
           </g>
         );
       })}
@@ -121,7 +150,8 @@ export const SkyBoard = memo(function SkyBoard({ level, placed, sweep, counted =
       {sky.stars.map(n => (
         <circle key={'t' + n.i} className={styles.hit} cx={n.x} cy={n.y} r={sky.hit}
           role="button" tabIndex={-1} aria-pressed={n.lit} aria-disabled={clouded.has(n.i) || undefined}
-          aria-label={(clouded.has(n.i) ? 'Clouded star ' : prelit.has(n.i) ? 'Pre-lit star ' : bright.has(n.i) ? 'Bright star ' : 'Star ') + (n.i + 1)} onClick={() => tap(n.i)} />
+          aria-label={(clouded.has(n.i) ? 'Clouded star ' : prelit.has(n.i) ? 'Pre-lit star ' : bright.has(n.i) ? 'Bright star ' : pairOf.has(n.i) ? 'Twin star ' : 'Star ') + (n.i + 1)
+            + (pairOf.has(n.i) ? `, twin of star ${twinOf(level, n.i)! + 1}` : '')} onClick={() => tap(n.i)} />
       ))}
     </svg>
     {open && box && <Loupe artId={artId} touch={open} pick={pick || null} scale={s} ppu={ppu} board={box} />}

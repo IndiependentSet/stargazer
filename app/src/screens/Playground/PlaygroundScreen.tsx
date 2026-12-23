@@ -67,7 +67,7 @@ export function PlaygroundScreen({ recipes: withRecipes = true }: { recipes?: bo
 
   const level = outcome?.level ?? null;
   /* play-testing works in both views; "solution" shows the answer instead */
-  const play = usePlacement(outcomeKey);
+  const play = usePlacement(outcomeKey, level);
   const shown = level && showSol ? level.sol : play.placed;
   const onTapNode = showSol || !level ? undefined : (node: number) => { if (lightable(level, node)) play.toggle(node); };
   const alts = outcome?.alts ?? [];

@@ -2,7 +2,7 @@
    small lookups only; the planner (week.ts) reads it. Nothing here is a generator or solver yet: `ready` says whether
    the game can build a twist's skies, and only ready twists are planned unless a caller asks for more. */
 
-export type Twist = 'clouds' | 'bright' | 'mirror' | 'noUndo' | 'prelit' | 'rover';
+export type Twist = 'clouds' | 'bright' | 'twins' | 'noUndo' | 'prelit' | 'rover';
 
 /** main: a rule of its own, a planet can be about it. modifier: only ever on top of a main twist (no take-backs).
     warmup: an aid for the week's first planet only (some stars start lit). */
@@ -21,11 +21,11 @@ export interface TwistInfo {
 
 export const TWISTS: Readonly<Record<Twist, TwistInfo>> = {
   /* a clouded star can't be lit, so every star it shares a line with must be */
-  clouds: { id: 'clouds', kind: 'main', ready: true, pairsWith: ['bright', 'mirror'] },
+  clouds: { id: 'clouds', kind: 'main', ready: true, pairsWith: ['bright', 'twins'] },
   /* a bright star costs 2 towards par: a weighted cover */
-  bright: { id: 'bright', kind: 'main', ready: true, pairsWith: ['clouds', 'mirror'] },
-  /* lighting a star lights its twin across the axis: needs the half-and-mirror generator */
-  mirror: { id: 'mirror', kind: 'main', ready: false, pairsWith: ['clouds', 'bright'] },
+  bright: { id: 'bright', kind: 'main', ready: true, pairsWith: ['clouds', 'twins'] },
+  /* two stars far apart that light together, for the cost of one */
+  twins: { id: 'twins', kind: 'main', ready: true, pairsWith: ['clouds', 'bright'] },
   /* the lit stars must form one connected route: alone only, and only on small skies */
   rover: { id: 'rover', kind: 'main', ready: false, maxStars: 20, pairsWith: [] },
   /* a lit star can't be dimmed again */

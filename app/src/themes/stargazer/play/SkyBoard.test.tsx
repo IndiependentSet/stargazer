@@ -163,8 +163,15 @@ describe('Deep Sky twists on the board', () => {
     expect(document.querySelector('[data-prelit="1"]')).not.toBeNull();
     expect(target(1).getAttribute('aria-label')).toBe('Pre-lit star 2');
   });
+  it('rings twins by pair, joins them with an arc, and says who the twin is', () => {
+    const twin: Level = { ...path, twist: { clouds: [], bright: [], twins: [[0, 2]] } };
+    render(<SkyBoard level={twin} placed={[0, 2]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
+    expect(document.querySelectorAll('[data-twin="0"]')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-twins="0"]')).toHaveLength(1);
+    expect(target(0).getAttribute('aria-label')).toBe('Twin star 1, twin of star 3');
+  });
   it('draws a plain sky as before', () => {
     render(<SkyBoard level={path} placed={[]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
-    expect(document.querySelector('[data-clouded], [data-bright], [data-prelit]')).toBeNull();
+    expect(document.querySelector('[data-clouded], [data-bright], [data-prelit], [data-twin], [data-twins]')).toBeNull();
   });
 });

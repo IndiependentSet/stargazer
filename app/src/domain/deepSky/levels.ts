@@ -6,12 +6,13 @@
    the warm-up's pre-lit stars and no take-backs are rules on the finished sky, so they are added here. */
 import type { GenerateRequest } from '../generation';
 import { rngFromSeed, ri } from '../rng';
+import { litWith } from '../cover';
 import type { Level, LevelTwist } from '../types';
 import type { DeepSkyStop } from './week';
 
 /** When a stop has that twist: at most this share of a sky's stars is clouded (each cloud only goes where it settles the
-    one answer, generation/twist.ts), and about this share is bright. */
-export const TWIST_SHARE = { clouds: 0.15, bright: 0.25 } as const;
+    one answer, generation/twist.ts), and about this share is bright, or in twin pairs. */
+export const TWIST_SHARE = { clouds: 0.15, bright: 0.25, twins: 0.2 } as const;
 /** About this share of the answer starts lit on the warm-up (at least one star, never the whole answer). */
 export const PRELIT_SHARE = 1 / 3;
 /** A sky that can't be built from its seed is tried again from the next ones, this many times in all. */
@@ -41,26 +42,29 @@ export function skyRequest(week: number, stop: DeepSkyStop, sky: number, attempt
       clock: false,
       clouds: stop.twists.includes('clouds') ? TWIST_SHARE.clouds : 0,
       bright: stop.twists.includes('bright') ? TWIST_SHARE.bright : 0,
+      twins: stop.twists.includes('twins') ? TWIST_SHARE.twins : 0,
     },
   };
 }
 
 /** A built sky with its stop's other rules: some answer stars pre-lit (the warm-up), no take-backs. */
 export function withStopRules(level: Level, stop: Pick<DeepSkyStop, 'twists'>, seed: number): Level {
-  const prelit = stop.twists.includes('prelit') ? pickPrelit(level.sol, seed) : [];
+  const prelit = stop.twists.includes('prelit') ? pickPrelit(level, seed) : [];
   const noUndo = stop.twists.includes('noUndo');
   if (!prelit.length && !noUndo) return level;
   const twist: LevelTwist = {
-    clouds: level.twist?.clouds ?? [], bright: level.twist?.bright ?? [],
+    clouds: [], bright: [], ...level.twist,
     ...(prelit.length ? { prelit } : {}), ...(noUndo ? { noUndo } : {}),
   };
   return { ...level, twist };
 }
 
-function pickPrelit(answer: readonly number[], seed: number): number[] {
+function pickPrelit(level: Level, seed: number): number[] {
+  /* one star per light: a pair of twins starts lit together */
+  const answer = level.sol.filter(v => litWith(level, v).every(u => v <= u));
   if (answer.length < 2) return [];
   const rng = rngFromSeed(seed ^ 0x51ed);
   const want = Math.min(answer.length - 1, Math.max(1, Math.round(answer.length * PRELIT_SHARE)));
   const pool = [...answer];
-  return Array.from({ length: want }, () => pool.splice(ri(rng, pool.length), 1)[0]).sort((a, b) => a - b);
+  return Array.from({ length: want }, () => pool.splice(ri(rng, pool.length), 1)[0]).flatMap(v => litWith(level, v)).sort((a, b) => a - b);
 }

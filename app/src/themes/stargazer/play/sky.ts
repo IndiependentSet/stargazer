@@ -177,6 +177,7 @@ export function twistRules(t: NonNullable<Level['twist']>): string {
   const rules = [
     t.clouds.length ? 'Clouded stars can’t be lit: light the stars beside them.' : '',
     t.bright.length ? 'A bright star counts 2 towards par.' : '',
+    t.twins?.length ? 'Twins wear the same ring: light one and both shine, for the cost of one.' : '',
     t.prelit?.length ? 'Some stars start lit, and stay lit.' : '',
     t.noUndo ? 'No take-backs: a lit star stays lit.' : '',
   ].filter(Boolean);

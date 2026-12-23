@@ -186,6 +186,15 @@ describe('Deep Sky twists', () => {
     expect(tw(s0, 0)).toBe(s0);
   });
 
+  it('lights and dims twins together, for the cost of one', () => {
+    /* the path 0-1-2-3 with 0 and 2 twins: that pair lights every line */
+    const twin: Level = { ...lv, k: 1, sol: [0, 2], twist: { clouds: [], bright: [], twins: [[0, 2]] } };
+    const lit = gameReducer(initialGameState(1), { type: 'tap', node: 2, lv: twin });
+    expect([...lit.placed].sort()).toEqual([0, 2]);
+    expect(lit.event).toMatchObject({ kind: 'cleared', run: { status: 'perfect', used: 1 } });
+    expect(gameReducer(lit, { type: 'tap', node: 0, lv: twin }).placed).toEqual([]);
+  });
+
   it('scores a clear by cost: a bright star counts 2', () => {
     expect(tw(tw(initialGameState(), 1), 3).event).toMatchObject({ kind: 'cleared', run: { status: 'perfect', used: 2 } });
     expect(tw(tw(initialGameState(), 1), 2).event).toMatchObject({ kind: 'cleared', run: { status: 'over', used: 3 } });

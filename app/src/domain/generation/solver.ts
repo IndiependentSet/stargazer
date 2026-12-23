@@ -24,6 +24,20 @@ export interface SolveResult {
 export interface SolveTwist {
   clouds?: readonly number[];
   weight?: readonly number[];
+  /** twin stars: both in a cover or neither, for the cost of one */
+  twins?: readonly (readonly [number, number])[];
+}
+
+/** A sky with each pair of twins joined into one star that has both stars' lines: what the player really has to work
+    out, since twins light together. `at` says where each star went, `from` which stars each joined star stands for. */
+export function joinTwins(g: Shape, twins: readonly (readonly [number, number])[]): { g: Shape; at: number[]; from: number[][] } {
+  const second = new Map(twins.map(([a, b]) => [b, a]));
+  const from: number[][] = [], at: number[] = [];
+  g.nodes.forEach((_, i) => { if (!second.has(i)) { at[i] = from.length; from.push([i]); } });
+  for (const [b, a] of second) { at[b] = at[a]; from[at[a]].push(b); }
+  const adj = from.map(stars => [...new Set(stars.flatMap(i => g.adj[i].map(u => at[u])))]);
+  const edges = adj.flatMap((ns, u) => ns.filter(v => u <= v).map((v): [number, number] => [u, v]));
+  return { g: { nodes: from.map(stars => g.nodes[stars[0]]), edges, adj }, at, from };
 }
 
 /* ---------- exact solver: minimum cover + how many optimal solutions ---------- */
@@ -31,6 +45,16 @@ export interface SolveTwist {
     never in a cover, so every star next to one is in all of them; two clouded stars sharing a line have no cover at
     all, which throws. With no twist this is exactly the plain solver: same search, same visits. */
 export function solve(g: Shape, cap = 600000, twist: SolveTwist = {}): SolveResult {
+  if (twist.twins?.length) {
+    const j = joinTwins(g, twist.twins);
+    if (j.g.adj.some((ns, i) => ns.includes(i))) throw new Error('twin stars share a line');
+    const r = solve(j.g, cap, {
+      clouds: twist.clouds?.map(c => j.at[c]), weight: twist.weight && j.from.map(([i]) => twist.weight![i]),
+    });
+    const back = (cover: number[]) => cover.flatMap(i => j.from[i]).sort((a, b) => a - b);
+    const alts = r.alts.map(back);
+    return { ...r, sol: back(r.sol), alts, alt: alts[0] ?? null };
+  }
   const n = g.nodes.length, adj = g.adj;
   const state = new Int8Array(n);
   const order = g.nodes.map((_, i) => i).sort((a, b) => adj[b].length - adj[a].length);

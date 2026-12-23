@@ -10,7 +10,7 @@ import { densify, grow, liftDegrees, repair } from './growth';
 import { greedyCover, matchingBound } from './hardness';
 import { resolveOptions } from './options';
 import { difficulty, solve, type SolveResult } from './solver';
-import { afterClouds, twistSky } from './twist';
+import { leftToSolve, twistSky } from './twist';
 
 /** One level to generate. Plain data: it can be stored or posted to a worker. */
 export interface GenerateRequest {
@@ -46,7 +46,7 @@ export function generateWith(rng: Rng, target: number, diff: number, opts: Parti
   const t0 = now(), started = Date.now();
   const menu = cfg.menu ? cfg.menu.filter(isGadget) : menuFor(diff);
   const extra = cfg.extraEdges ?? (diff === 3 ? 0.8 : 0);
-  const twisting = cfg.clouds > 0 || cfg.bright > 0;
+  const twisting = cfg.clouds > 0 || cfg.bright > 0 || cfg.twins > 0;
   const report: GenReport = {
     attempts: 0, repairs: 0, ms: 0, fallback: false, optima: 0, visits: 0,
     rejected: { degenerate: 0, blowup: 0, unresolved: 0, filter: 0, minDegree: 0, stars: 0, size: 0, greedy: 0, bound: 0, twist: 0 },
@@ -75,18 +75,19 @@ export function generateWith(rng: Rng, target: number, diff: number, opts: Parti
     if (!free && extra > 0) densify(g, rng, Math.ceil(target * extra));
     if (cfg.minDegree > 1) liftDegrees(g, rng, cfg.minDegree);
     for (let fix = 0; fix < cfg.repairs; fix++) {
-      let r: SolveResult;
-      try { r = solve(g, cfg.solverCap); } catch { report.rejected.blowup++; break; }
-      /* with twists, the twists settle the answer (twist.ts), so the plain sky's ties don't matter */
       let twist: LevelTwist | null = null;
+      let r: SolveResult;
+      /* with twists, the twists settle the answer (twist.ts), so the plain sky's ties don't matter */
       if (twisting) {
         const t = twistSky(g, rng, cfg);
         if (typeof t === 'string') { report.rejected[t === 'blowup' ? 'blowup' : 'twist']++; break; }
         twist = t.twist; r = t.result;
+      } else {
+        try { r = solve(g, cfg.solverCap); } catch { report.rejected.blowup++; break; }
       }
       if (twist || cfg.maxOptima === 0 || r.count <= cfg.maxOptima) {
-        /* a clouded sky is rated by what is left once the clouds have given their neighbours away */
-        const d = difficulty(twist?.clouds.length ? afterClouds(g, twist.clouds) : g), n = g.nodes.length;
+        /* a twisted sky is rated by what it leaves to work out: twins joined, what the clouds give away taken out */
+        const d = difficulty(twist ? leftToSolve(g, twist) : g), n = g.nodes.length;
         const lv: Level = { nodes: g.nodes.map(p => ({ c: p.c, r: p.r })), edges: g.edges.map(e => [e[0], e[1]] as Edge),
                      adj: g.adj.map(a => a.slice()), k: r.k, sol: r.sol, stars: d, ...(twist ? { twist } : {}) };
         if (accept && !accept(lv)) { report.rejected.filter++; break; }

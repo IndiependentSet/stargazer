@@ -93,9 +93,9 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     every Monday–Sunday week (`calendar.ts` `weekNumber`/`weekStart`/`mondayOf`/`weekdayOf`: weeks cut on Mondays, UTC,
     week 0 holds day 0), a planet a day (b–g, Monday's free) and the **Heart** on Sunday: one 36–40 star sky with the
     week's main twists that can share a sky, named by each player and voted on by the fleet from `heartNames`.
-    `twists.ts` is the catalogue (clouds, bright stars, mirror stars, the rover's route — main —; no take-backs — a
+    `twists.ts` is the catalogue (clouds, bright stars, twin stars, the rover's route — main —; no take-backs — a
     modifier —; pre-lit stars — Monday's warm-up), with `ready` for what the generator can build today
-    (`READY_TWISTS`; mirror and rover are not yet) and which mains pair. `week.ts` `planWeek(week, recent, options)`:
+    (`READY_TWISTS`; the rover is not yet) and which mains pair. `week.ts` `planWeek(week, recent, options)`:
     Mon–Wed one main twist each (Monday's is the headline), Thu/Fri a pair, Sat the hardest pair + no take-backs, Sun
     the Heart; the headline carries through (Thursday's and Saturday's pairs and the Heart have it whenever it can share
     a sky — the rover's route never can); sizes from `DAY_SHAPES` nudged by the star kind, capped at `MAX_LEVEL_NODES` and each twist's
@@ -106,7 +106,7 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
   - **Deep Sky in the game** (preview only: `VITE_DEEP_SKY=true` at build time, `themes/stargazer/deepSkyOpen.ts`
     `DEEP_SKY_OPEN`, adds a "Deep Sky" row to Tonight's "More ways to play"; off, nothing of it shows). `deepSky/levels.ts`
     turns a planned stop into generator requests (`skySizes` spreads min..max over the stop's skies, `skyRequest` asks
-    for `TWIST_SHARE` clouds/bright with the generator's clock off — attempt-limited, so every device builds the same sky —,
+    for `TWIST_SHARE` clouds/bright/twins with the generator's clock off — attempt-limited, so every device builds the same sky —,
     `skySeed` per week/day/sky/retry) and `withStopRules` adds what the generator
     doesn't make: `LevelTwist.prelit` (the warm-up: about `PRELIT_SHARE` of the answer, never all of it) and
     `LevelTwist.noUndo`. `previewWeek` plans a week against the 8 before it. The reducer plays every twist
@@ -124,8 +124,8 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     `heartNames` (or, before charting it, the preview's "Skip to naming" under the board); `StargazerApp` keeps both in memory per week (`hearts`), the week page shows the name on the Heart's
     row — nothing is saved and no votes are counted yet. Words in `deepSkyCopy.ts`.
   - **Deep Sky twists in the generator**: `GenOptions.clouds` /
-    `bright` (a share of the stars, 0 = off, the default, so `DEFAULT_GEN` draws nothing new and the determinism
-    snapshots hold). A twisted level carries `Level.twist` (`{ clouds, bright }`, node indices); with bright stars,
+    `bright` / `twins` (a share of the stars, 0 = off, the default, so `DEFAULT_GEN` draws nothing new and the determinism
+    snapshots hold). A twisted level carries `Level.twist` (`{ clouds, bright, twins? }`, node indices); with bright stars,
     `k` is a **cost** (a bright star counts 2) — `domain/cover.ts` `coverCost`/`starCost`/`isClouded`/`starWeights`.
     `solve(g, cap, { clouds, weight })` is the weighted solver with clouded stars kept out of every cover (no twist =
     the plain search, visit for visit). `generation/twist.ts` `twistSky` places them and uses them to **break ties**:
@@ -137,9 +137,17 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     none is refused. A clouded sky is **rated by what the clouds leave** (`afterClouds`: the clouded stars and their
     neighbours taken out) and must be at least the difficulty asked for (`stars` is that rating). Measured before this,
     15% clouds gave ~60% of the answer away and left a 1–2 star puzzle; now 1–3 clouds give ~25–35% and the rest rates
-    as asked (2 stars mid-size, mostly 3 from 28). A
+    as asked (2 stars mid-size, mostly 3 from 28).
+    **Twin stars** (`LevelTwist.twins`, 2 or 3 pairs): lighting or dimming one does both (`cover.ts` `twinOf`/`litWith`; the
+    reducer puts both in `placed`) and a lit pair costs 1 (`coverCost`; `isCosted` = par is a cost, so the count reads "cost
+    of lit stars"). The solver joins each pair into one star (`joinTwins`), as does the rating (`leftToSolve`) and Count's
+    matching. A pair side by side would play like one ordinary star, so twins sit far apart (`TWIN_GAP`). They are picked
+    from a sky's many plain best answers, to single one out (`drawTwins`); a sky is refused when the answer lights every
+    pair or none, or when more than `TWINS_IGNORED` of the plain best answers still land on par (none can't be asked: with
+    one paying pair some plain answer always does). `SkyBoard` rings each pair in its colour with one, two or three moons
+    and joins it with a bowed dashed arc. A
     twisted sky is grown at full size and never repaired, and the greedy and bound filters are skipped (they measure the
-    plain puzzle). `twistErrors` makes `gameRuleErrors` and `curveRuleErrors` refuse either twist
+    plain puzzle). `twistErrors` makes `gameRuleErrors` and `curveRuleErrors` refuse any of them
     for Tonight and the pools. The playground's *Deep Sky twists* section turns them on; `SkyBoard` draws a cloud
     over a clouded star (its taps do nothing) and a gold ring on a bigger bright star, the schematic hatches clouds
     and rings bright stars, and the play bar reads "Cost" against par.

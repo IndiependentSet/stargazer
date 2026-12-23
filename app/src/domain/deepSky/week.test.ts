@@ -15,7 +15,7 @@ describe('the twist catalogue', () => {
     for (const a of TWIST_IDS) for (const b of TWIST_IDS) expect(mainsPair(a, b)).toBe(mainsPair(b, a));
   });
   it('plans only what the game can build by default', () => {
-    expect(READY_TWISTS).not.toContain('mirror');
+    expect(READY_TWISTS).toContain('twins');
     expect(READY_TWISTS).not.toContain('rover');
     expect(READY_TWISTS.every(t => TWISTS[t].ready)).toBe(true);
   });

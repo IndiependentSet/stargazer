@@ -4,7 +4,7 @@ import type { DeepSkyStop, DeepSkyWeek, StarKind, Twist } from '../../../../doma
 export const TWIST_COPY: Record<Twist, { name: string; line: string }> = {
   clouds: { name: 'Clouds', line: 'Clouded stars can’t be lit: light the stars beside them.' },
   bright: { name: 'Bright stars', line: 'A bright star counts 2 towards par.' },
-  mirror: { name: 'Mirror stars', line: 'Lighting a star lights its twin across the sky.' },
+  twins: { name: 'Twin stars', line: 'Twins wear the same ring: light one and both shine, for the cost of one.' },
   rover: { name: 'The rover’s route', line: 'The lit stars must join up into one route.' },
   noUndo: { name: 'No take-backs', line: 'A lit star stays lit.' },
   prelit: { name: 'Warm-up', line: 'Some stars start lit.' },

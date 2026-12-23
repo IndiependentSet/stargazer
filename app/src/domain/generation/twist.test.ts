@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { rngFromSeed } from '../rng';
 import type { Edge, Level } from '../types';
-import { coverCost, isClouded, starWeights } from '../cover';
-import { DEFAULT_CURVES, afterClouds, curveRuleErrors, difficulty, generate, parseOptions, solve, twistErrors, twistSky } from '.';
+import { coverCost, isClouded, isCleared, litWith, starWeights } from '../cover';
+import { DEFAULT_CURVES, MAX_PAIRS, TWINS_IGNORED, afterClouds, curveRuleErrors, difficulty, generate, joinTwins, leftToSolve, parseOptions, solve, twistErrors, twistSky } from '.';
 import { checkGameSchedule } from '../generationConfig';
 import { DEFAULT_SCHEDULE } from '.';
 
@@ -108,6 +108,52 @@ describe('twisted skies', () => {
     expect(afterClouds(g, [])).toEqual(g);
   });
 
+  it('with twins: far apart, one answer, some pairs pay and some don’t, and ignoring them mostly misses par', () => {
+    for (const size of [9, 14, 24]) for (let seed = 1; seed <= 4; seed++) {
+      const { level, report } = generate({ seed, size, diff: size >= 12 ? 2 : 1, options: { clock: false, twins: 0.2 } });
+      const lv = level!, twins = lv.twist!.twins!;
+      expect(report.fallback).toBe(false);
+      expect(twins.length).toBeGreaterThan(1);
+      expect(twins.length).toBeLessThanOrEqual(MAX_PAIRS);
+      expect(new Set(twins.flat()).size).toBe(twins.length * 2);
+      const again = solve(lv, 5_000_000, { twins });
+      expect([again.count, again.k, again.sol]).toEqual([1, lv.k, lv.sol]);
+      expect(coverCost(lv, lv.sol)).toBe(lv.k);
+      expect(isCleared(lv, lv.sol)).toBe(true);
+      for (const [a, b] of twins) {
+        expect(lv.adj[a]).not.toContain(b);
+        expect(lv.sol.includes(a)).toBe(lv.sol.includes(b));
+      }
+      const pays = twins.filter(([a]) => lv.sol.includes(a)).length;
+      expect(pays).toBeGreaterThan(0);
+      expect(pays).toBeLessThan(twins.length);
+      const plain = solve(lv, 5_000_000);
+      const answers = [plain.sol, ...plain.alts];
+      const atPar = answers.filter(c => coverCost(lv, new Set(c.flatMap(v => litWith(lv, v)))) <= lv.k);
+      expect(atPar.length).toBeLessThanOrEqual(answers.length * TWINS_IGNORED);
+      expect(lv.stars).toBe(difficulty(leftToSolve(lv, lv.twist!)));
+    }
+  });
+
+  it('mixes twins with clouds and bright stars, never on the same star', () => {
+    const { level: lv } = gen(2, 18, { twins: 0.2, clouds: 0.15, bright: 0.2 });
+    const { twins, clouds, bright } = lv!.twist!;
+    const again = solve(lv!, 5_000_000, { twins, clouds, weight: starWeights(lv!) });
+    expect([again.count, again.k, again.sol]).toEqual([1, lv!.k, lv!.sol]);
+    expect(twins!.flat().some(v => clouds.includes(v) || bright.includes(v))).toBe(false);
+  });
+
+  it('joinTwins makes one star of a pair, with both stars’ lines', () => {
+    /* the path 0-1-2-3-4 with 0 and 4 twins: a square 0-1-2-3 */
+    const g = { nodes: [0, 1, 2, 3, 4].map(c => ({ c, r: 0 })), edges: [[0, 1], [1, 2], [2, 3], [3, 4]] as Edge[], adj: [[1], [0, 2], [1, 3], [2, 4], [3]] };
+    const j = joinTwins(g, [[0, 4]]);
+    expect(j.at).toEqual([0, 1, 2, 3, 0]);
+    expect(j.from).toEqual([[0, 4], [1], [2], [3]]);
+    expect(j.g.adj).toEqual([[1, 3], [0, 2], [1, 3], [2, 0]]);
+    expect(j.g.edges).toHaveLength(4);
+    expect(() => solve(g, 1000, { twins: [[0, 1]] })).toThrow();
+  });
+
   it('with bright stars: one answer by cost, and it lights at least one bright star', () => {
     for (let seed = 1; seed <= 8; seed++) {
       const { level: lv, report } = gen(seed, 22, { bright: 0.25 });
@@ -138,7 +184,7 @@ describe('twisted skies', () => {
   it('twistSky says why it gives up', () => {
     /* a single line: either star covers it, and with no twist asked for, the tie can't be broken */
     const g = { nodes: [{ c: 0, r: 0 }, { c: 1, r: 0 }], edges: [[0, 1]] as Edge[], adj: [[1], [0]] };
-    expect(twistSky(g, rngFromSeed(1), { clouds: 0, bright: 0, solverCap: 1000 })).toBe('unresolved');
+    expect(twistSky(g, rngFromSeed(1), { clouds: 0, bright: 0, twins: 0, solverCap: 1000 })).toBe('unresolved');
   });
 });
 

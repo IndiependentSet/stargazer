@@ -8,6 +8,9 @@ describe('play', () => {
   it('hires and recalls', () => {
     expect(togglePlaced([], 1)).toEqual([1]);
     expect(togglePlaced([1, 2], 1)).toEqual([2]);
+    const twins = { twist: { clouds: [], bright: [], twins: [[0, 3]] as [number, number][] } };
+    expect(togglePlaced([1], 3, twins)).toEqual([1, 3, 0]);
+    expect(togglePlaced([0, 1, 3], 0, twins)).toEqual([1]);
   });
 
   it('counts open paths until the board is cleared', () => {

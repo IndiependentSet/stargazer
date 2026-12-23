@@ -54,6 +54,15 @@ describe('withStopRules', () => {
       expect(lv.twist!.clouds).toEqual([]);
     }
   });
+  it('pre-lights twins together', () => {
+    const [a, b] = level.sol, twin = { ...level, twist: { clouds: [], bright: [], twins: [[a, b]] as [number, number][] } };
+    for (let seed = 0; seed < 20; seed++) {
+      const { prelit, twins } = withStopRules(twin, { twists: ['twins', 'prelit'] }, seed).twist!;
+      expect(twins).toEqual([[a, b]]);
+      expect(prelit!.includes(a)).toBe(prelit!.includes(b));
+      expect(prelit!.length).toBeLessThan(level.sol.length);
+    }
+  });
   it('marks no take-backs, keeping the generator\'s twists', () => {
     const twisted = { ...level, twist: { clouds: [0], bright: [] } };
     expect(withStopRules(twisted, { twists: ['clouds', 'noUndo'] }, 1).twist).toEqual({ clouds: [0], bright: [], noUndo: true });

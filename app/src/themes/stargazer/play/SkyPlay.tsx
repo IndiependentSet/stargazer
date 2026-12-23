@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { coverCost, isCleared } from '../../../domain/cover';
+import { coverCost, isCleared, isCosted } from '../../../domain/cover';
 import { hintDarkMatching } from '../../../domain/hints';
 import { nearestInDirection } from '../../../domain/navigation';
 import { useBoxSize } from '../../../hooks/useBoxSize';
@@ -151,8 +151,8 @@ export function SkyPlay({ session, userId, locked = false, tone = 'night', activ
   const notice = state.msg === REFUSED_MSG ? (level?.twist?.noUndo ? NO_TAKE_BACKS : OUT_OF_POWER)
     : state.msg === FIXED_MSG ? (level?.twist?.noUndo ? NO_TAKE_BACKS : STAYS_LIT)
     : state.msg.startsWith(SAVE_FAILED) ? state.msg : '';
-  /* par counts cost when a sky has bright stars (a plain sky's cost is its count) */
-  const costed = !!level?.twist?.bright.length;
+  /* par counts cost when a sky has bright stars or twins (a plain sky's cost is its count) */
+  const costed = !!level && isCosted(level);
   const lit = level ? coverCost(level, state.placed) : state.placed.length;
   const msg = notice || (scope ? skyMessage(level, state.placed, state.hint, scope, '', { counted })
     : status || skyMessage(level, state.placed, state.hint, null, '', { turnHint: upright && compact }));
