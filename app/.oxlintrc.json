@@ -299,6 +299,32 @@
           }
         ]
       }
+    },
+    {
+      "files": [
+        "supabase/functions/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "npm:*",
+                  "jsr:*",
+                  "http:*",
+                  "https:*",
+                  "node:*",
+                  "@supabase/*",
+                  "**/src/**"
+                ],
+                "message": "The edge functions stand alone: no packages and nothing from the app, so Vitest and Deno run the same code."
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
