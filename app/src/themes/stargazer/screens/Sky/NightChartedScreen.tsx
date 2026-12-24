@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { figureOf } from '../../../../domain/nights';
 import type { Level, SiteResult } from '../../../../domain/types';
 import type { Place } from '../../../../game/hooks/useBoard';
@@ -11,7 +11,8 @@ import { Fit, Split } from '../../kit/Layout';
 import { DeskPage } from '../../kit/DeskPage';
 import { Eyebrow, Note, TopBar } from '../../kit/Page';
 import { PlaceLink } from '../../kit/PlaceLink';
-import { nameIdeas, nightShareText } from '../../copy';
+import { nameIdeas, nightDate, nightShareText } from '../../copy';
+import { ARCHIVE_RULE } from '../Plus/plusCopy';
 import styles from './NightCharted.module.css';
 
 interface Props {
@@ -28,12 +29,16 @@ interface Props {
   place?: Place | null;
   onBoard?: () => void;
   onBack: () => void;
+  /** a night from the archive: it counts nowhere, so it has no streak, no place and nothing to share */
+  past?: boolean;
+  /** a line of its own under the night's numbers (the way to the archive) */
+  extra?: ReactNode;
 }
 
 const MAX_NAME = 40;
 
 /* Night charted (1d): all seven skies are charted, so the night's figure is the player's to name and keep. */
-export function NightChartedScreen({ day, results, figure, streak, signedIn, atlas, place, onBoard, onSaved, onSignIn, onBack }: Props) {
+export function NightChartedScreen({ day, results, figure, streak, signedIn, atlas, place, onBoard, onSaved, onSignIn, onBack, past = false, extra }: Props) {
   const ideas = nameIdeas(day);
   const named = atlas.names.find(n => n.day === day);
   const [name, setName] = useState(named?.name ?? ideas[0]);
@@ -52,11 +57,11 @@ export function NightChartedScreen({ day, results, figure, streak, signedIn, atl
   };
 
   return (
-    <DeskPage active="tonight" tone="result" className={styles.page}>
-      <TopBar onBack={onBack} backLabel="Tonight" />
+    <DeskPage active={past ? 'me' : 'tonight'} tone="result" className={styles.page}>
+      <TopBar onBack={onBack} backLabel={past ? 'Me' : 'Tonight'} />
       <Split
         before={<>
-          <Eyebrow>Night No. {day} · {perfect ? 'Perfect night' : `${results.length} of ${results.length} charted`}</Eyebrow>
+          <Eyebrow>{past ? nightDate(day) : `Night No. ${day}`} · {perfect ? 'Perfect night' : `${results.length} of ${results.length} charted`}</Eyebrow>
           <h1 className={styles.title}>{perfect ? 'You found a new constellation.' : 'The whole night is charted.'}</h1>
         </>}
         lead={<Fit max={290}>{figure && <Figure figure={figure} mode="lit" lit={figure.sol} />}</Fit>}
@@ -72,9 +77,11 @@ export function NightChartedScreen({ day, results, figure, streak, signedIn, atl
           <div className={styles.stats}>
             <div className={styles.stat}><b>{atPar} / {results.length}</b><span>at par</span></div>
             <div className={styles.stat}><b>{lit}</b><span>stars lit</span></div>
-            <div className={styles.stat}><b>{streak}</b><span>night streak</span></div>
+            {!past && <div className={styles.stat}><b>{streak}</b><span>night streak</span></div>}
           </div>
+          {past && <Note>{ARCHIVE_RULE}</Note>}
           {place && onBoard && <PlaceLink place={place} label="tonight" onOpen={onBoard} />}
+          {extra}
           {error && <Note tone="error">{error}</Note>}
           {named && !error && <Note>In your atlas as “{named.name}”. Save again to rename it.</Note>}
 
@@ -82,9 +89,11 @@ export function NightChartedScreen({ day, results, figure, streak, signedIn, atl
             {signedIn
               ? <Button block disabled={!clean || atlas.saving || !figure} onClick={save}>{atlas.saving ? 'Adding…' : named ? 'Rename in my atlas' : 'Add to my atlas'}</Button>
               : <Button block onClick={onSignIn}>Sign in to keep it</Button>}
-            <Button block kind="ghost" size="md" onClick={() => copy(nightShareText(day, results))}>
-              <ShareIcon />{copied ? 'Copied — paste it anywhere' : 'Share my sky'}
-            </Button>
+            {past ? <Button block kind="ghost" size="md" onClick={onBack}>Back to Me</Button> : (
+              <Button block kind="ghost" size="md" onClick={() => copy(nightShareText(day, results))}>
+                <ShareIcon />{copied ? 'Copied — paste it anywhere' : 'Share my sky'}
+              </Button>
+            )}
           </div>
         </>} />
     </DeskPage>

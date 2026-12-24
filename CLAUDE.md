@@ -58,8 +58,9 @@ as the current spec. For the hidden CATASTROPHE INC. look,
 NOT the source of truth for cat/thing visuals — `app/src/assets/` and the
 camera system in `app/src/themes/catastrophe/game/camera/` are.
 
-`plan-payments.md` (repo root, Italian) is the plan for paid features with RevenueCat; none of it is in the app
-until its pull requests merge. The `payments-*` agents in `.claude/agents/` exist only to execute it.
+`plan-payments.md` (repo root, Italian) is the plan behind the paid features (RevenueCat): product rules, open decisions and
+what the owner must set up. The code ships **switched off** (*Payments* under Layout). The `payments-*` agents in
+`.claude/agents/` exist only for that work.
 
 ## Layout
 
@@ -487,6 +488,28 @@ until its pull requests merge. The `payments-*` agents in `.claude/agents/` exis
     schedule doesn't parse, the game plays `DEFAULT_SCHEDULE` and **doesn't
     record clears** (`skipSave`: they may not be everyone's puzzles); with no
     config saved, `DEFAULT_SCHEDULE` *is* the schedule and clears count.
+  - **Payments** (RevenueCat Web Billing, off until an admin, or the SQL editor, runs `enable_payments()`; `disable_payments()`
+    turns them off). Tonight and Star Duel are free; the Voyage is free up to `billing_settings.voyage_free_until` (10, the
+    Moon) and the rest takes `voyage` (bought once) or `plus` (Stargazer+); past nights and Meteor Rush practice take `plus`;
+    counted Rush runs are three a day for everyone. **Never sell points, rating, time, hints or counted runs, and never show an
+    offer during play.** The first `enable_payments()` gives the Voyage for good to whoever is past the free levels.
+    - **The server decides** (`app/sql/2026-12-24-1…5-*.sql`, checks `billing-entitlements`, `close-level-reads`, `paid-voyage`,
+      `archive`, `rush-daily-limit`): `open_entitlements(uid)` is the one place that says which rows count (24 hours' grace on
+      RevenueCat's, sandbox only for admins). A refusal that buying lifts is error code `PT402`; the Rush limit is not one.
+      `pool_levels` is closed to clients and `daily_levels` answers only today and yesterday once payments are on; a new
+      reader of either must be `security definer` and apply the gates. Hand-drawn figures live in `level_pool_drawings`.
+    - **Edge Functions** (`app/supabase/functions/`, README there; deployed by `deploy-functions.yml`): `revenuecat-webhook`,
+      `billing-sync` (the player's own refresh) and `billing-reconcile` (daily, `billing-reconcile.yml`). All three only prompt
+      a fresh read of RevenueCat's state, handed whole to `apply_entitlements`. `_shared/` is plain TypeScript tested by Vitest.
+    - **App**: `domain/access.ts` (pure answers from `my_access()`; null = not known: offer nothing, lock nothing),
+      `game/hooks/useAccess.ts` and `usePurchase.ts` (both held once in `useAppState`), `services/billing/` (the SDK behind a
+      dynamic `import()`, analytics off; the player's Supabase id is the customer id), `useArchive`/`useArchiveSession` (past
+      nights, recorded only in `archive_clears`). **Before a checkout, and after one that didn't clearly succeed, the server
+      re-reads the shop**: a payment that may have gone through is never called failed, and nothing is sold twice. Prices,
+      trial and saving always come from the shop.
+    - **Screens**: `themes/stargazer/screens/Plus/` (`offers.ts` maps purchase state to view, `plusCopy.ts` has all the copy),
+      `Archive/`, and the locks in Voyage, Me and Rush. CATASTROPHE INC. sells nothing. To walk the flows in a dev build:
+      `?billing=fake` (`fake:cancelled`, …), with `my_access` and `billing-sync` stubbed; it is not in production builds.
   - **Installable app (PWA)**: `index.html` links `public/manifest.webmanifest` (standalone, Stargazer's night colours)
     and the iOS `apple-*` tags; `viewport-fit=cover`, so `kit/kit.module.css`'s `.column` pads by
     `env(safe-area-inset-*)` (0 in a browser tab). Icons: `public/icon.svg` (the Big Dipper, inside the central 80%, so it is also

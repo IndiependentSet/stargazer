@@ -7,6 +7,7 @@ import { useMyPlace, type Place } from '../../../../game/hooks/useBoard';
 import { usePlayerStats } from '../../../../game/hooks/usePlayerStats';
 import { useResource } from '../../../../hooks/useResource';
 import { useIsAdmin } from '../../../../services/auth/useIsAdmin';
+import type { AccessState } from '../../../../game/hooks/useAccess';
 import type { AuthState } from '../../../../services/auth/authContext';
 import { signOut } from '../../../../services/repositories/auth';
 import { getProfile } from '../../../../services/repositories/profiles';
@@ -19,7 +20,10 @@ import { useWide } from '../../kit/useWide';
 import { TabBar, type Tab } from '../../kit/TabBar';
 import { plural } from '../../copy';
 import { BoardView } from '../Board/BoardView';
+import { MemberCard, PlusBadge } from '../Plus/MemberCard';
+import { PLUS } from '../Plus/plusCopy';
 import { AdminLinks } from './AdminLinks';
+import { ArchiveMonths, type ArchiveDoor } from './ArchiveMonths';
 import { MonthCard } from './MonthCard';
 import { ProfileEditor } from './ProfileEditor';
 import { SignIn } from './SignIn';
@@ -39,6 +43,14 @@ interface Props {
   onDuel: (friendId: string) => void;
   onStats: () => void;
   onHowTo: () => void;
+  /** past nights and the subscription; null draws Me with neither */
+  door?: MemberDoor | null;
+}
+
+export interface MemberDoor extends ArchiveDoor {
+  sync: AccessState['sync'];
+  /** open the plans; null when there is nothing left to offer */
+  onPlans: (() => void) | null;
 }
 
 /** The page's own views: the overview, and the pages too long to share a phone screen with it. */
@@ -49,7 +61,7 @@ function Well({ label, value }: { label: string; value: string }) {
   return <div className={styles.well}><span>{label}</span><b>{value}</b></div>;
 }
 
-function Overview({ auth, userId, streak, named, month, today, stats, crew, week, code, wide, footer, onOpen, onStats }: Pick<Props, 'auth' | 'streak' | 'named' | 'month' | 'today' | 'onStats'> & { userId: string; stats: Stats; crew: Crew; week: Place | null; code: string; wide: boolean; footer: ReactNode; onOpen: (v: View) => void }) {
+function Overview({ auth, userId, streak, named, month, today, stats, crew, week, code, wide, footer, onOpen, onStats, door }: Pick<Props, 'door' | 'auth' | 'streak' | 'named' | 'month' | 'today' | 'onStats'> & { userId: string; stats: Stats; crew: Crew; week: Place | null; code: string; wide: boolean; footer: ReactNode; onOpen: (v: View) => void }) {
   const { admin } = useIsAdmin(userId);
   const f = crew.friendships;
   const requests = f?.incoming.length ?? 0;
@@ -59,7 +71,7 @@ function Overview({ auth, userId, streak, named, month, today, stats, crew, week
         <Avatar letter={initial({ username: auth.username })} avatar={auth.avatar} size={wide ? 56 : 48} />
         <div className={styles.whoText}>
           <b className={styles.name}>{displayName({ username: auth.username }) || 'Stargazer'}</b>
-          <span className={styles.code}>{!wide && `${streak}-night streak · `}Code {code}</span>
+          <span className={styles.code}>{!wide && `${streak}-night streak · `}Code {code}{wide && door?.access.plus && ` · ${PLUS}`}</span>
         </div>
         <Button kind="soft" size="sm" onClick={() => onOpen('profile')}>Edit</Button>
       </div>
@@ -79,6 +91,9 @@ function Overview({ auth, userId, streak, named, month, today, stats, crew, week
       {admin && !wide && <ListRow title="Admin" detail={ADMIN_PAGES.length + ' pages'} onClick={() => onOpen('admin')} />}
     </ListCard>
   );
+  const calendar = door
+    ? <ArchiveMonths userId={userId} today={today} month={month} door={door} wide={wide} fill={!wide} />
+    : <MonthCard today={today} month={month} wide={wide} fill={!wide} />;
   const adminList = admin && wide && (
     <div className={styles.adminList}>
       {ADMIN_PAGES.map(p => <Button key={p.id} kind="soft" size="sm" title={p.hint} onClick={() => window.location.assign(p.href)}>{p.label}</Button>)}
@@ -88,12 +103,12 @@ function Overview({ auth, userId, streak, named, month, today, stats, crew, week
     return (
       <div className={styles.deskGrid}>
         <div className={styles.deskLeft}>{profile}{links}{adminList}{footer}</div>
-        <MonthCard today={today} month={month} wide />
+        {calendar}
       </div>
     );
   }
   /* a phone: the month takes whatever height is left, so the page never scrolls */
-  return <Split before={profile} lead={<MonthCard today={today} month={month} fill />} after={links} />;
+  return <Split before={profile} lead={calendar} after={links} />;
 }
 
 function SignedIn(props: Props & { userId: string; view: View; setView: (v: View) => void; wide: boolean; footer: ReactNode; signOut: ReactNode }) {
@@ -104,7 +119,8 @@ function SignedIn(props: Props & { userId: string; view: View; setView: (v: View
   const me = useResource('me:' + userId, () => getProfile(userId));
   const back = () => setView('overview');
   if (view === 'stargazers') return <Stargazers userId={userId} crew={crew} code={me.data?.invite_code ?? '—'} onDuel={onDuel} />;
-  if (view === 'profile') return <><ProfileEditor userId={userId} auth={props.auth} onDone={back} />{props.signOut}</>;
+  if (view === 'profile') return <><ProfileEditor userId={userId} auth={props.auth} onDone={back}
+    member={props.door && <MemberCard userId={userId} access={props.door.access} sync={props.door.sync} onPlans={props.door.onPlans} />} />{props.signOut}</>;
   if (view === 'admin') return <AdminLinks />;
   if (view === 'board') return <BoardView kinds={['week', 'night', 'alltime']} userId={userId} day={props.today} onSignIn={back} />;
   return <Overview {...props} stats={stats} crew={crew} week={week} code={me.data?.invite_code ?? '—'} wide={wide} footer={footer} onOpen={setView} />;
@@ -135,7 +151,8 @@ export function ObservatoryScreen(props: Props) {
       {!auth.userId && footer}
     </>
   );
-  const howTo = !sub && !wide && <Button kind="ghost" size="sm" onClick={onHowTo}>How to play</Button>;
+  const badge = !sub && !!auth.userId && props.door?.access.plus && <PlusBadge />;
+  const howTo = !sub && !wide && <>{badge}<Button kind="ghost" size="sm" onClick={onHowTo}>How to play</Button></>;
   const bar = <TopBar title={TITLES[view]} small={sub && !wide} onBack={sub ? () => setView('overview') : undefined} backLabel="Me" right={howTo} />;
 
   if (wide) {
