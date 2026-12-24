@@ -48,6 +48,7 @@ declare
   i int;
   practised jsonb;
   counted jsonb;
+  ends timestamptz;
 begin
   select jsonb_agg(jsonb_build_object('slot', s, 'tier', 0, 'level', lv || jsonb_build_object('v', 1, 's', s, 'stars', s % 3 + 1))) into pool1 from generate_series(0, 29) s;
   select jsonb_agg(jsonb_build_object('slot', s, 'tier', 0, 'level', lv || jsonb_build_object('v', 2, 's', s))) into pool2 from generate_series(0, 29) s;
@@ -135,6 +136,9 @@ begin
     for i in 1..3 loop
       if (public.my_access() ->> 'rush_runs_today')::int <> i - 1 then raise exception 'my_access counts % runs before run %', public.my_access() ->> 'rush_runs_today', i; end if;
       run := public.start_survival_run('run' || i);
+      -- the reply was lost: asked again, the same run, at no cost
+      if public.start_survival_run('run' || i) <> run then raise exception 'asking for run % again started another', i; end if;
+      if public.rush_runs_today() <> i then raise exception 'asking for run % again used up a run', i; end if;
     end loop;
     perform public.must_refuse('select public.start_survival_run(''run4'')', 'P0001', 'no counted runs left today');
   end loop;
@@ -182,6 +186,26 @@ begin
   perform public.survival_level('run1', 0);
   perform public.must_refuse('select public.survival_level(''run2'', 0)', 'PT402', 'needs plus');
   perform public.must_refuse('select public.survival_level(''run3'', 0)', 'PT402', 'needs plus');
+  reset role;
+
+  -- asked again part way through, with none left: the same run, its clock and its skies as they were; over, or
+  -- someone else's, it is a used-up day like any other, and a used seed once there are runs again
+  update public.survival_runs set started_at = started_at - interval '1 minute', ends_at = ends_at - interval '1 minute'
+   where user_id = sub and seed = 'run3' returning id, ends_at into run, ends;
+  set local role authenticated;
+  perform public.act_as(sub);
+  if public.start_survival_run('run3') <> run then raise exception 'a run under way was not found again'; end if;
+  if not exists (select 1 from public.survival_runs where id = run and ends_at = ends and sites_cleared = 1) then raise exception 'asking again changed the run'; end if;
+  perform public.act_as(free);
+  for i in 1..3 loop   -- run1 ended seconds ago, run2 a minute ago, run3 is done
+    perform public.must_refuse(format('select public.start_survival_run(''run%s'')', i), 'P0001', 'no counted runs left today');
+  end loop;
+  reset role;
+  update public.billing_settings set rush_daily_runs = 10 where id;
+  set local role authenticated;
+  for i in 1..3 loop
+    perform public.must_refuse(format('select public.start_survival_run(''run%s'')', i), '22023', 'that run seed was already used');
+  end loop;
   reset role;
 
   -- signed out: neither, whatever the seed
