@@ -1,14 +1,14 @@
 # Piano: pagamenti in Stargazer con RevenueCat
 
-Stato: **bozza da approvare** (2026-12-24, basata su `main` a `fd0e57e`). Niente di questo è ancora nel gioco.
+Stato: **approvato, in lavorazione** (2026-12-24, basata su `main` a `fd0e57e`). Niente di questo è ancora nel gioco.
 Percorsi relativi ad `app/` salvo dove indicato. Le schermate di riferimento sono nella demo "Demo acquisti Stargazer".
 
 ## 1. Obiettivo
 
-Una sola pull request che porta i pagamenti nel gioco **spenti**. Finché l'interruttore è spento, per i giocatori non
+Una serie di pull request, una sopra l'altra, che porta i pagamenti nel gioco **spenti**. Finché l'interruttore è spento, per i giocatori non
 cambia niente: si può pubblicare il gioco gratis subito e accendere i pagamenti più avanti, senza un altro rilascio.
 
-La PR è finita quando sono veri tutti i criteri della sezione 8. Il merge e l'accensione restano al proprietario:
+Il lavoro è finito quando sono veri tutti i criteri della sezione 8. Il merge e l'accensione restano al proprietario:
 il merge applica da solo le migrazioni al database di produzione.
 
 ## 2. Regole del prodotto
@@ -31,7 +31,7 @@ Regole fisse:
 - Chi ha superato il livello 22 **al momento dell'accensione** tiene il Voyage per sempre.
 - Durante una partita non compare mai un'offerta.
 
-Fuori da questa PR: temi, telescopi, nuove icone, costellazioni della domenica, statistiche avanzate, limite ai duelli,
+Fuori da questo lavoro: temi, telescopi, nuove icone, costellazioni della domenica, statistiche avanzate, limite ai duelli,
 app per gli store.
 
 ## 3. Perché RevenueCat, e cosa non risolve
@@ -117,7 +117,16 @@ CATASTROPHE INC. non vende niente: davanti a un livello bloccato mostra una riga
 
 ## 6. Fasi
 
-Una PR, un gruppo di commit per fase. Non si passa alla fase dopo se `npm run check` e i controlli SQL non sono verdi.
+PR in bozza, ognuna basata sulla precedente, da unire in quest'ordine:
+
+| PR | Branch | Contenuto |
+|---|---|---|
+| 1 | `claude/wizardly-carson-9ds25i` → `main` | Questo piano, gli agenti e il database (fase 1) |
+| 2 | `claude/payments-2-functions` → PR 1 | Funzioni server (fase 2) |
+| 3 | `claude/payments-3-access` → PR 2 | Regole e servizi dell'app (fase 3) |
+| 4 | `claude/payments-4-screens` → PR 3 | Schermate, prove e documentazione (fasi 4–6) |
+
+Ognuna si può unire da sola senza cambiare niente per i giocatori. Non si passa alla fase dopo se `npm run check` e i controlli SQL non sono verdi.
 
 | Fase | Lavoro | Dipende da |
 |---|---|---|
@@ -126,7 +135,7 @@ Una PR, un gruppo di commit per fase. Non si passa alla fase dopo se `npm run ch
 | 3 | `domain/access`, repository, `useAccess`, servizio di acquisto dietro un'interfaccia sostituibile nei test | 1 |
 | 4 | Schermate, copiando la demo | 3 |
 | 5 | Prova completa in un browser con acquisti simulati; poi con la sandbox vera, se ci sono le chiavi | 2, 4 |
-| 6 | Revisione, correzioni, CLAUDE.md e `sql/README.md` aggiornati, PR | 5 |
+| 6 | Revisione finale, correzioni, CLAUDE.md e `sql/README.md` aggiornati | 5 |
 
 Attenzione: la PR [#50 (Deep Sky)](https://github.com/IndiependentSet/stargazer/pull/50) è aperta e tocca anch'essa
 `StargazerApp.tsx` e `copy.ts`. Chi arriva secondo dovrà sistemare i conflitti.
@@ -149,7 +158,7 @@ produzione, non accendono i pagamenti, non usano chiavi vere e non saltano un te
 **Messaggio per farli partire:**
 
 > Esegui `plan-payments.md` dalla fase 1 alla 6 usando gli agenti `payments-*`. Segui il ciclo della sezione 7, fai un
-> commit per fase su questo branch e apri una PR in bozza quando i criteri della sezione 8 sono verdi. Non fare il merge.
+> commit per fase e apri le PR in bozza della sezione 6 quando i loro criteri sono verdi. Non fare il merge.
 
 ## 8. Criteri di accettazione
 
