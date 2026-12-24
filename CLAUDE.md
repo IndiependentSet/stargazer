@@ -58,6 +58,9 @@ as the current spec. For the hidden CATASTROPHE INC. look,
 NOT the source of truth for cat/thing visuals — `app/src/assets/` and the
 camera system in `app/src/themes/catastrophe/game/camera/` are.
 
+`plan-payments.md` (repo root, Italian) is the plan for paid features with RevenueCat; none of it is in the app
+until its pull request merges. The `payments-*` agents in `.claude/agents/` exist only to execute it.
+
 ## Layout
 
 - `project/` — Claude Design prototype files (`.dc.html`, `engine.js`,
