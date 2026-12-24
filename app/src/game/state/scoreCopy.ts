@@ -15,6 +15,8 @@ export function skipSave(userId: string | null, onSchedule: boolean): SaveStatus
 }
 
 export const SAVE_FAILED = 'SCORE NOT SAVED — ';
+/** …because the player's access to the level ended while they played it. */
+export const LOCKED_NOW = 'this one is locked now';
 
 export function saveNote(status: SaveStatus | null): string {
   if (!status) return '';

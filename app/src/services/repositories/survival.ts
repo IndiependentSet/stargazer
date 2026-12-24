@@ -12,6 +12,12 @@ const toSummary = (row: RunRow): RunSummary => ({
   sites: Number(row.sites) || 0, perfect: Number(row.perfect) || 0, score: Number(row.score) || 0,
 });
 
+/** The server's answer once today's counted runs are used up (payments on). Buying doesn't lift it, so it is not a 'locked'. */
+export const isNoRunsLeft = (error: string): boolean => /no counted runs left/i.test(error);
+
+/** The server's answer to a signed-out player asking for a run's levels (payments on). */
+export const isSignInNeeded = (error: string): boolean => /^sign in\b/i.test(error);
+
 /* The server opens the run and stamps its clock (app/sql/2026-10-14-survival-runs.sql); the client only keeps the id.
    The seed names the run to the level pool, which is how the server knows every site the run is shown. */
 export async function startSurvivalRun(seed: string): Promise<Result<string>> {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RunSummary } from '../../domain/survival';
 import { logger } from '../../services/logger';
-import type { Result } from '../../services/result';
+import { fail, type Result } from '../../services/result';
 import { startSurvivalRun, submitSurvivalSite } from '../../services/repositories/survival';
 
 /** The two server calls a recorded run makes. */
@@ -19,6 +19,8 @@ export interface SurvivalRecorder {
   status: RecordStatus;
   /** true when no call is waiting on the server, so the board can be read without missing the last site */
   settled: boolean;
+  /** the server's answer to `begin`: the run's id, or why there is no run; null until it has answered */
+  opened: Result<string> | null;
   /** open the run on the server under its seed; the first call wins, later ones do nothing */
   begin: (seed: string) => void;
   record: (step: number, nodes: number[]) => void;
@@ -29,6 +31,7 @@ export interface SurvivalRecorder {
    time, in order, and an answer that lands after the screen has gone is dropped. */
 export function useSurvivalRecorder(userId: string | null, repo: SurvivalRecorderRepo = SERVER_REPO): SurvivalRecorder {
   const [calls, setCalls] = useState({ pending: 0, failed: false });
+  const [opened, setOpened] = useState<Result<string> | null>(null);
   const mounted = useRef(true);
   const failed = useRef(false);
   const runId = useRef<Promise<string | null> | null>(null);
@@ -52,10 +55,14 @@ export function useSurvivalRecorder(userId: string | null, repo: SurvivalRecorde
     if (!userId || runId.current) return;
     seed.current = runSeed;
     open();
-    runId.current = repo.start(runSeed).then(
-      r => { settle(r.ok); return r.ok ? r.data : null; },
-      e => { logger.error('survival start', e); settle(false); return null; },
-    );
+    runId.current = repo.start(runSeed).catch((e: unknown) => {
+      logger.error('survival start', e);
+      return fail(String(e));
+    }).then(r => {
+      settle(r.ok);
+      if (mounted.current) setOpened(r);
+      return r.ok ? r.data : null;
+    });
   }, [userId, repo, open, settle]);
 
   const record = useCallback((step: number, nodes: number[]) => {
@@ -76,5 +83,5 @@ export function useSurvivalRecorder(userId: string | null, repo: SurvivalRecorde
   }, [userId, repo, begin, open, settle]);
 
   const status: RecordStatus = !userId ? 'local' : calls.failed ? 'unsaved' : calls.pending > 0 ? 'syncing' : 'ranked';
-  return { status, settled: calls.pending === 0, begin, record };
+  return { status, settled: calls.pending === 0, opened, begin, record };
 }

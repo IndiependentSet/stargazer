@@ -3,7 +3,7 @@ import { campaignStars, mergeClear, type CampaignClears } from '../../domain/cam
 import type { CampaignClear, HintTier, SiteResult } from '../../domain/types';
 import { useResource } from '../../hooks/useResource';
 import { getCampaignClears, recordCampaignClear } from '../../services/repositories/campaign';
-import { fail, type Result } from '../../services/result';
+import { fail, isLocked, type Result } from '../../services/result';
 
 export type RecordClear = (levelNo: number, run: SiteResult, consulted: 0 | HintTier) => void;
 export type SaveClear = (levelNo: number, run: SiteResult, consulted: 0 | HintTier) => Promise<Result<null>>;
@@ -46,7 +46,7 @@ export function useCampaignClears(userId: string | null): CampaignRecord {
   const save = useCallback<SaveClear>(async (levelNo, run, consulted) => {
     if (!userId) return fail('SIGN IN TO SAVE YOUR PROGRESS');
     const res = await recordCampaignClear(userId, levelNo, run, campaignStars(run, consulted));
-    setFailedFor(cur => (res.ok ? (cur === userId ? null : cur) : userId));
+    if (!isLocked(res)) setFailedFor(cur => (res.ok ? (cur === userId ? null : cur) : userId));
     return res;
   }, [userId]);
 

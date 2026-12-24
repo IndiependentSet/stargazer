@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { runMode } from '../../domain/access';
 import { campaignHeadline, chapterOf, unlockedUpTo, type Chapter } from '../../domain/campaign';
 import { SITES } from '../../domain/sites';
 import { survivalHeadline } from '../../domain/survival';
@@ -31,7 +32,7 @@ interface Props {
 /* CATASTROPHE INC.: which full-screen view is showing. The state every screen shares (today's board, the campaign
    record, the best survival run) is held above, in the app shell, so it survives a switch of theme. */
 export function CatastropheApp({ app, onLeave }: Props) {
-  const { auth, session, campaign, survivalBest, finishSurvival, survivalRecord } = app;
+  const { auth, session, campaign, access, survivalBest, finishSurvival, survivalRecord } = app;
   const { clears, record, save: saveClear, persistence } = campaign;
   const [screen, setScreen] = useState<Screen>('hub');
   const streak = useStreak(auth.userId, screen === 'hub');
@@ -76,6 +77,7 @@ export function CatastropheApp({ app, onLeave }: Props) {
   if (screen === 'survival') {
     return (
       <SurvivalScreen userId={auth.userId} badge={badge} best={survivalBest} onFinish={finishSurvival}
+        mode={runMode(access.access, access.status === 'loading', !!auth.userId)}
         onOpenAccount={() => openAccount('survival')} onOpenHub={() => setScreen('hub')} />
     );
   }
