@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { CHAPTERS } from '../../../../domain/campaign';
 import type { PlayAction } from '../../play/SkyPlay';
 
-const state = vi.hoisted(() => ({ idx: 0, levels: 1 }));
+const state = vi.hoisted(() => ({ idx: 0, levels: 1, locked: false }));
 vi.mock('../../../../game/useCampaignSession', () => ({
-  useCampaignSession: () => ({ state: { idx: state.idx }, levels: Array.from({ length: state.levels }, () => ({})), dispatch: () => {} }),
+  useCampaignSession: () => ({ state: { idx: state.idx }, levels: Array.from({ length: state.levels }, () => ({})), dispatch: () => {}, locked: state.locked }),
 }));
 vi.mock('../../play/SkyPlay', () => ({
-  SkyPlay: ({ primary }: { primary: PlayAction | null }) => <button onClick={primary?.onClick}>{primary?.label}</button>,
+  SkyPlay: ({ primary, status }: { primary: PlayAction | null; status?: string | null }) => <button title={status ?? undefined} disabled={primary?.disabled} onClick={primary?.onClick}>{primary?.label}</button>,
 }));
 
 const { VoyagePlay } = await import('./VoyagePlay');
@@ -38,5 +38,14 @@ describe('VoyagePlay', () => {
     play(0, {}, onBack);
     fireEvent.click(screen.getByText('World charted · back to the voyage'));
     expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it('says a level the server holds back is not open, and only leads back', () => {
+    state.locked = true;
+    const onBack = vi.fn();
+    play(2, {}, onBack);
+    fireEvent.click(screen.getByTitle(/whole voyage/));
+    expect(onBack).toHaveBeenCalledOnce();
+    state.locked = false;
   });
 });

@@ -25,6 +25,14 @@
 .chipMars { background: color-mix(in srgb, var(--sg-mars) 18%, transparent); color: var(--sg-mars); font-weight: 800; }
 .foot { text-align: center; font-size: 13px; font-weight: 600; color: var(--sg-text-soft); }
 
+/* today's counted runs */
+.runs { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: var(--sg-r-card); background: rgba(255, 255, 255, .05); }
+.runs > :first-child { display: flex; flex-direction: column; font-size: 13px; font-weight: 600; color: var(--sg-text-soft); }
+.runs b { font-size: 15px; font-weight: 800; color: var(--sg-text); }
+.pips { display: flex; gap: 6px; }
+.pips i { width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--sg-mars); }
+.pips .pipUsed { background: var(--sg-mars); }
+
 .summary { padding-top: 60px; }
 @media (max-height: 760px) { .summary { padding-top: 26px; } .summaryTitle { font-size: 30px; } .hud { gap: 12px; } }
 .summaryTitle { margin: 0; font-family: var(--sg-font-heading); font-weight: 400; font-size: 38px; line-height: 1.04; color: var(--sg-cream); }
@@ -33,3 +41,10 @@
 .stat b { font-family: var(--sg-font-heading); font-weight: 400; font-size: 22px; color: var(--sg-mars); }
 .stat span { font-size: 12px; font-weight: 700; color: var(--sg-text-soft); }
 .actions { display: flex; flex-direction: column; gap: 6px; }
+
+/* sideways the lobby has no room to stack today's runs over their buttons: two columns instead */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 1023px) {
+  .lobbyActions:has(.runs) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; align-items: center; }
+  .lobbyActions > .foot:nth-child(odd) { grid-column: 1 / -1; }
+  .runs { padding: 6px 16px; }
+}

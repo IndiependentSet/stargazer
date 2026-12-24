@@ -5,8 +5,9 @@ import { Button } from '../../kit/Button';
 import { Eyebrow, Note } from '../../kit/Page';
 import styles from './Observatory.module.css';
 
-/* Signing in: a one-tap link by email, or Google. Signing in keeps your atlas, streak and duels. */
-export function SignIn() {
+/* Signing in: a one-tap link by email, or Google. Signing in keeps your atlas, streak and duels. Google leaves the page:
+   `returnTo` is put in the address it comes back to. */
+export function SignIn({ returnTo }: { returnTo?: Record<string, string> }) {
   const link = useMagicLink();
   const [email, setEmail] = useState('');
   const valid = isEmail(email);
@@ -34,7 +35,7 @@ export function SignIn() {
       <Button block disabled={!valid || link.phase === 'sending'} onClick={() => link.send(email.trim())}>
         {link.phase === 'sending' ? 'Sending…' : 'Email me a link'}
       </Button>
-      <Button block kind="outline" size="md" onClick={() => link.oauth('google')}>Continue with Google</Button>
+      <Button block kind="outline" size="md" onClick={() => link.oauth('google', returnTo)}>Continue with Google</Button>
     </section>
   );
 }

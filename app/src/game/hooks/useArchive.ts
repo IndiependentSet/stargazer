@@ -7,12 +7,15 @@ import { getArchiveClears, getArchiveDays, getArchiveWeek, type ArchiveClear } f
 
 const NO_CLEARS: ArchiveClear[] = [];
 
-/** The past nights the archive holds, for `nightAccess`; null while it isn't known, or when there is no archive to speak of (not
-    even asked). */
-export function useArchiveDays(access: Access | null): ReadonlySet<number> | null {
+/** The past nights the archive holds, for `nightAccess`. days: null while it isn't known, or when there is no archive to
+    speak of (not even asked) · loading: an answer is still on its way */
+export function useArchiveList(access: Access | null): { days: ReadonlySet<number> | null; loading: boolean } {
   const res = useResource(hasArchive(access) ? 'archive-days' : null, getArchiveDays);
-  return useMemo(() => (res.data ? new Set(res.data) : null), [res.data]);
+  const days = useMemo(() => (res.data ? new Set(res.data) : null), [res.data]);
+  return { days, loading: res.loading };
 }
+
+export const useArchiveDays = (access: Access | null): ReadonlySet<number> | null => useArchiveList(access).days;
 
 export interface ArchiveNights {
   /** the player's own archive clears in the range */

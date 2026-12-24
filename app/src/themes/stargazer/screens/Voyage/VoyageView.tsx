@@ -54,23 +54,39 @@ export function Stop({ local, state, over, offset, onOpen, burst = -1, glow }: S
   return <div className={styles.stop} style={{ paddingLeft: offset }}><div className={styles.locked} aria-label={`Level ${local}, locked`}>{local}</div></div>;
 }
 
+/** A level to be bought first: tapping it says how. One charted while it was open keeps its gold, and one just reached
+    gets the button the open levels have. */
+export function PaidStop({ local, done, next, offset, onOpen }: { local: number; done: boolean; next: boolean; offset: number; onOpen?: () => void }) {
+  return (
+    <div className={styles.stop} style={{ paddingLeft: offset }} data-current={next || undefined}>
+      <button className={cx(done ? styles.done : styles.locked, styles.paid)} aria-label={`Level ${local}${done ? ', charted' : ''}, locked. See how to open it`} onClick={onOpen}>
+        {local}<span className={styles.paidMark}><LockIcon size={11} /></span>
+      </button>
+      {next && <Button size="sm" onClick={onOpen}>Open the voyage</Button>}
+    </div>
+  );
+}
+
 interface WorldsProps {
   current: number;
   reach: number;
   onPick?: (chapter: number) => void;
+  /** a world to be bought first: it wears a lock, and can be tapped before it is reached */
+  paid?: (chapter: number) => boolean;
   /** the gold ring's opacity, when something is driving it */
   ring?: number;
 }
 
-export function WorldsRow({ current, reach, onPick, ring }: WorldsProps) {
+export function WorldsRow({ current, reach, onPick, paid, ring }: WorldsProps) {
   return (
     <div className={styles.worlds} role="tablist" aria-label="Worlds">
       {CHAPTERS.map(c => (
-        <button key={c.index} role="tab" aria-selected={c.index === current} aria-label={planetOf(c.index).name}
-          disabled={c.index > reach} className={cx(styles.world, c.index === current && ring === undefined && styles.worldOn)}
+        <button key={c.index} role="tab" aria-selected={c.index === current} aria-label={planetOf(c.index).name + (paid?.(c.index) ? ', locked' : '')}
+          disabled={c.index > reach && !paid?.(c.index)} className={cx(styles.world, paid?.(c.index) && styles.worldPaid, c.index === current && ring === undefined && styles.worldOn)}
           style={c.index === current && ring !== undefined ? { boxShadow: `inset 0 0 0 2px color-mix(in srgb, var(--sg-gold) ${Math.round(ring * 100)}%, transparent)` } : undefined}
           onClick={() => onPick?.(c.index)}>
           <Planet art={planetOf(c.index).art} className={styles.worldDot} />
+          {paid?.(c.index) && <span className={styles.paidMark}><LockIcon size={11} /></span>}
         </button>
       ))}
     </div>

@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react';
+import { levelAccess } from '../../domain/access';
 import { CHAPTERS, chapterOf, chapterProgress, unlockedUpTo, type Chapter } from '../../domain/campaign';
 import { initial } from '../../domain/profile';
 import type { BoardKind } from '../../domain/ranking';
@@ -14,6 +15,10 @@ import { DeskContext } from './kit/DeskContext';
 import type { DeskDest, DeskProps } from './kit/DeskHeader';
 import type { Tab } from './kit/TabBar';
 import { skyEntries } from './play/sky';
+import { ArchiveNight } from './screens/Archive/ArchiveNight';
+import { MissedNight } from './screens/Plus/MissedNight';
+import { OfferScreen } from './screens/Plus/OfferScreen';
+import { useOffers } from './screens/Plus/useOffers';
 import { monthOf, planetOf, plural, weekOf } from './copy';
 import { AtlasScreen } from './screens/Atlas/AtlasScreen';
 import { BoardScreen } from './screens/Board/BoardScreen';
@@ -31,7 +36,7 @@ import { VoyagePlay } from './screens/Voyage/VoyagePlay';
 import { VoyageScreen } from './screens/Voyage/VoyageScreen';
 import { VoyageTransit } from './screens/Voyage/VoyageTransit';
 
-type Route = 'tonight' | 'sky' | 'charted' | 'atlas' | 'me' | 'voyage' | 'voyagePlay' | 'rush' | 'duel' | 'duelPlay' | 'board' | 'stats';
+type Route = 'tonight' | 'sky' | 'charted' | 'atlas' | 'me' | 'voyage' | 'voyagePlay' | 'rush' | 'duel' | 'duelPlay' | 'board' | 'stats' | 'offer' | 'archive';
 
 /** what Back reads on a board page opened from each page */
 const BACK_LABEL: Partial<Record<Route, string>> = { tonight: 'Tonight', charted: 'Night charted', voyage: 'Voyage', duel: 'Star Duel', stats: 'Stats' };
@@ -61,7 +66,10 @@ export function StargazerApp({ app, onSecret }: Props) {
   const ladder = boardAt.kinds.includes('duel');
   /* the last level of a world charted: the voyage screen on that world (its last stop done) with the flight to the next on top */
   const startTransit = (chapter: Chapter) => { setRoute('voyage'); setOpenChapter(chapter.index); setTransit({ from: chapter.index, to: chapter.index + 1 }); };
-  const endTransit = () => { setTransit(null); setOpenChapter(null); };
+  const offers = useOffers<Route>(app, route, 'tonight', setRoute);
+  const { shop, offer, openNight, at: offerAt, night: pastNight } = offers;
+  const [missedClosed, setMissedClosed] = useState(false);
+  const endTransit = () => { if (transit) offers.arrivedAt(transit.to, 'voyage'); setTransit(null); setOpenChapter(null); };
   const home = route === 'tonight' || route === 'me' || route === 'charted' || route === 'stats';
   const streak = useStreak(userId, home);
   const challenges = useIncomingChallenges(userId, route === 'tonight');
@@ -101,7 +109,24 @@ export function StargazerApp({ app, onSecret }: Props) {
         return (
           <NightChartedScreen day={day} results={results} figure={session.levels[session.levels.length - 1] ?? null}
             streak={streak.current} signedIn={!!userId} atlas={atlas} place={nightPlace} onBoard={() => openBoard(['night', 'week', 'alltime'], 'charted')}
-            onSaved={() => setRoute('atlas')} onSignIn={signIn} onBack={() => setRoute('tonight')} />
+            onSaved={() => setRoute('atlas')} onSignIn={signIn} onBack={() => setRoute('tonight')}
+            extra={!!shop.archiveDays?.size && !missedClosed && (
+              <MissedNight onOpen={() => (userId ? setRoute('me') : offer({ key: 'plus', why: 'archive' }, 'charted'))} onClose={() => setMissedClosed(true)} />
+            )} />
+        );
+
+      case 'offer':
+        if (!offerAt) break;
+        return (
+          <OfferScreen key={offerAt.offer.why} offer={offerAt.offer} auth={auth} access={app.access} purchase={app.purchase} days={shop.archiveDays}
+            onBack={() => setRoute(offerAt.from)} onDone={() => offers.after(offerAt.offer)} />
+        );
+
+      case 'archive':
+        if (!userId || pastNight === null) break;
+        return (
+          <ArchiveNight key={pastNight} day={pastNight} userId={userId} atlas={atlas} onSaved={() => setRoute('atlas')} onBack={() => setRoute('me')}
+            onLocked={shop.canOffer('plus') ? () => offer({ key: 'plus', why: 'night', day: pastNight }, 'me') : null} />
         );
 
       case 'atlas':
@@ -110,7 +135,12 @@ export function StargazerApp({ app, onSecret }: Props) {
       case 'me':
         return (
           <ObservatoryScreen auth={auth} today={day} month={nights} streak={streak.current} named={atlas.names.length}
-            desk={desk} onTab={tab} onDuel={id => { setDuelWith(id); setRoute('duel'); }} onStats={() => setRoute('stats')} onHowTo={orientation.show} />
+            desk={desk} onTab={tab} onDuel={id => { setDuelWith(id); setRoute('duel'); }} onStats={() => setRoute('stats')} onHowTo={orientation.show}
+            door={shop.access && {
+              access: shop.access, days: shop.archiveDays, sync: app.access.sync,
+              onNight: (n, opening) => (opening === 'open' ? openNight(n) : offer({ key: 'plus', why: 'night', day: n }, 'me')),
+              onPlans: shop.canOffer('plus') ? () => offer({ key: 'plus', why: 'profile' }, 'me') : null,
+            }} />
         );
 
       case 'voyage':
@@ -120,9 +150,10 @@ export function StargazerApp({ app, onSecret }: Props) {
               signedIn={!!userId} clears={campaign.clears} persistence={campaign.persistence} onSignIn={signIn}
               place={voyagePlace} onBoard={() => openBoard(['voyage'], 'voyage')}
               onBack={() => setRoute('tonight')}
+              access={shop.access} onLocked={() => offer({ key: 'voyage', why: 'level' }, 'voyage')}
               onOpenLevel={levelNo => {
                 const chapter = chapterOf(levelNo);
-                if (!chapter || campaign.persistence === 'loading' || levelNo > unlockedUpTo(campaign.clears)) return;
+                if (!chapter || campaign.persistence === 'loading' || levelNo > unlockedUpTo(campaign.clears) || levelAccess(shop.access, levelNo) === 'locked') return;
                 setPlaying({ chapter, levelNo });
                 setRoute('voyagePlay');
               }} />
@@ -134,7 +165,7 @@ export function StargazerApp({ app, onSecret }: Props) {
         if (!playing) break;
         return (
           <VoyagePlay key={playing.chapter.index + ':' + playing.levelNo} chapter={playing.chapter} startLevelNo={playing.levelNo}
-            clears={campaign.clears} record={campaign.record} saveClear={campaign.save} userId={userId} onBack={() => setRoute('voyage')} onWorldDone={startTransit} />
+            clears={campaign.clears} record={campaign.record} saveClear={campaign.save} userId={userId} voyageOpen={!!app.access.access?.voyage} onBack={() => setRoute('voyage')} onWorldDone={startTransit} />
         );
 
       case 'stats':
@@ -149,7 +180,8 @@ export function StargazerApp({ app, onSecret }: Props) {
         );
 
       case 'rush':
-        return <RushScreen userId={userId} best={survivalBest} onFinish={finishSurvival} onSignIn={signIn} onBack={() => setRoute('tonight')} />;
+        return <RushScreen userId={userId} best={survivalBest} onFinish={finishSurvival} onSignIn={signIn} onBack={() => setRoute('tonight')}
+          accessState={app.access} access={shop.access} onOffer={shop.canOffer('plus') ? () => offer({ key: 'plus', why: 'rush' }, 'rush') : null} />;
 
       case 'duel':
         if (!userId) break;
