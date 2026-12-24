@@ -76,7 +76,7 @@
 create table if not exists public.billing_settings (
   id boolean primary key default true check (id),   -- one row, ever
   enabled boolean not null default false,
-  voyage_free_until int not null default 22 check (voyage_free_until between 0 and 100),
+  voyage_free_until int not null default 10 check (voyage_free_until between 0 and 100),
   rush_daily_runs int not null default 3 check (rush_daily_runs >= 0),
   first_enabled_at timestamptz,
   enabled_at timestamptz,   -- the last time it went from off to on

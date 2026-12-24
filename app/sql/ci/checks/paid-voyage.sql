@@ -1,5 +1,5 @@
 -- CI check for 2026-12-24-3-paid-voyage.sql: with payments off the whole Voyage
--- is open; with payments on, past level 22 it takes the Voyage or Stargazer+,
+-- is open; with payments on, past level 10 it takes the Voyage or Stargazer+,
 -- to read a level and to save a clear. Rolled back at the end, so it leaves nothing.
 begin;
 
@@ -72,30 +72,30 @@ begin
   perform public.apply_entitlements(free, 'SANDBOX', '[{"key":"voyage","expires_at":null}]', now());
   reset role;
 
-  -- signed out and free: 22 yes, 23 no
+  -- signed out and free: 10 yes, 11 no
   set local role anon;
   perform public.act_as(null);
-  for n in 1..22 loop perform public.campaign_level(n); end loop;
-  perform public.must_refuse('select public.campaign_level(23)', 'PT402', 'needs voyage');
+  for n in 1..10 loop perform public.campaign_level(n); end loop;
+  perform public.must_refuse('select public.campaign_level(11)', 'PT402', 'needs voyage');
   perform public.must_refuse('select public.campaign_level(100)', 'PT402', 'needs voyage');
   reset role;
   set local role authenticated;
   perform public.act_as(free);
-  perform public.campaign_level(22);
-  execute format(clear, free, 22);
-  for n in 23..100 loop
+  perform public.campaign_level(10);
+  execute format(clear, free, 10);
+  for n in 11..100 loop
     perform public.must_refuse(format('select public.campaign_level(%s)', n), 'PT402', 'needs voyage');
   end loop;
-  perform public.must_refuse(format(clear, free, 23), 'PT402', 'needs voyage');
-  perform public.must_refuse('update public.campaign_clears set level_no = 23', 'PT402', 'needs voyage');
+  perform public.must_refuse(format(clear, free, 11), 'PT402', 'needs voyage');
+  perform public.must_refuse('update public.campaign_clears set level_no = 11', 'PT402', 'needs voyage');
 
   -- either purchase opens it, clears included
   foreach who in array array[owner, sub] loop
     perform public.act_as(who);
-    for n in 23..100 loop perform public.campaign_level(n); end loop;
-    execute format(clear, who, 23);
-    execute format(clear, who, 23);
-    if (select cats_used from public.campaign_clears where user_id = who and level_no = 23) <> 3 then raise exception 'a better clear was not kept'; end if;
+    for n in 11..100 loop perform public.campaign_level(n); end loop;
+    execute format(clear, who, 11);
+    execute format(clear, who, 11);
+    if (select cats_used from public.campaign_clears where user_id = who and level_no = 11) <> 3 then raise exception 'a better clear was not kept'; end if;
   end loop;
   reset role;
 
@@ -105,7 +105,7 @@ begin
   reset role;
   set local role authenticated;
   perform public.act_as(sub);
-  perform public.must_refuse('select public.campaign_level(23)', 'PT402', 'needs voyage');
+  perform public.must_refuse('select public.campaign_level(11)', 'PT402', 'needs voyage');
   perform public.must_refuse(format(clear, sub, 30), 'PT402', 'needs voyage');
   if (select count(*) from public.campaign_clears) <> 2 then raise exception 'saved clears were lost'; end if;
 
