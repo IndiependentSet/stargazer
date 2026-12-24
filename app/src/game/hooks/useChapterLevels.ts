@@ -22,17 +22,19 @@ const at = <T,>(list: readonly T[], i: number, v: T): T[] => list.map((x, j) => 
    for again; the ones already here stay the same objects, so the board under the player doesn't move. */
 export function useChapterLevels(chapter: Chapter, source: LevelSource = levelSource, paid = false): ChapterLevels {
   const [loaded, setLoaded] = useState<Loaded>({ chapter: -1, levels: [], locked: [] });
-
-  const here = useRef(new Set<number>());
+  /** the levels already here, for the chapter on screen only: the others are let go of */
+  const here = useRef<{ chapter: Chapter; source: LevelSource; levels: Set<number> } | null>(null);
 
   useEffect(() => {
     let live = true;
+    if (here.current?.chapter !== chapter || here.current.source !== source) here.current = { chapter, source, levels: new Set() };
+    const { levels: have } = here.current;
     const size = chapterSize(chapter);
     for (let i = 0; i < size; i++) {
-      if (here.current.has(chapter.from + i)) continue;
+      if (have.has(chapter.from + i)) continue;
       source.getLevel({ mode: 'campaign', levelNo: chapter.from + i }).then(r => {
         if (!live) return;
-        if (r.ok) here.current.add(chapter.from + i);
+        if (r.ok) have.add(chapter.from + i);
         const locked = isLocked(r);
         if (!r.ok && !locked) return logger.error('campaign level ' + (chapter.from + i), r.error);
         setLoaded(prev => {

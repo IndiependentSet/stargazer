@@ -39,11 +39,12 @@ interface Owned { userId: string | null; state: PurchaseState }
 type OwnedAction = (PurchaseAction | { type: 'signedOut' }) & { userId: string };
 const NOBODY: Owned = { userId: null, state: IDLE };
 
-/* Opening an offer takes it over for the player who opens it; anything else that is not about the player it holds is
+/* Opening an offer takes it over for the player who opens it, as does a late "paid" for the player signed in (`paidLate`
+   makes sure of that); anything else that is not about the player it holds is
    an answer that came too late, for somebody who has since signed out. */
 function ownedReducer(s: Owned, { userId, ...a }: OwnedAction): Owned {
   if (a.type === 'signedOut') return s.userId === userId ? NOBODY : s;
-  if (s.userId !== userId) return a.type === 'open' ? { userId, state: purchaseReducer(IDLE, a) } : s;
+  if (s.userId !== userId) return a.type === 'open' || a.type === 'paidAfterAll' ? { userId, state: purchaseReducer(IDLE, a) } : s;
   const state = purchaseReducer(s.state, a);
   return state === s.state ? s : { userId, state };
 }
@@ -53,7 +54,9 @@ function ownedReducer(s: Owned, { userId, ...a }: OwnedAction): Owned {
    billingService.ts), the server is asked after every one that opened, before anything is for sale again.
    One for the whole app (`useAppState`). A checkout and a wait each have a number, and what an older one answers is
    dropped; signing out forgets both. The payment is still the player's who made it (services/billing/revenueCat.ts), and
-   the server unlocks it for them. */
+   the server unlocks it for them.
+   The server's database can be behind the shop, so before a checkout opens the server reads the shop again (`sync`);
+   when it can't, nothing is sold: a plain read, or a sync that failed, says nothing about a payment just made. */
 export function usePurchase(
   access: Pick<AccessState, 'access' | 'refresh' | 'sync'>, userId: string | null, email: string | null,
   service: BillingService = billing, ensure: typeof ensureProfile = ensureProfile,
@@ -65,6 +68,10 @@ export function usePurchase(
   const waiting = useRef(0);
   /** the state a purchase was last started from: a second tap before the next render finds it again */
   const tapped = useRef<PurchaseState | null>(null);
+
+  /** what is on screen now, for an answer that comes late */
+  const latest = useRef({ userId, state, known });
+  useEffect(() => { latest.current = { userId, state, known }; });
 
   useEffect(() => () => {
     checkout.current++;
@@ -100,23 +107,34 @@ export function usePurchase(
       res.ok ? { type: 'loaded', plans: res.data, userId } : { type: 'notLoaded', failure: res.reason ?? 'failed', userId }));
   }, [userId, service]);
 
+  const paidLate = useCallback((who: string, planId: PlanId) => {
+    const { userId: here, state: now, known: has } = latest.current;
+    if (here !== who || owns(has, PLAN_KEY[planId])) return;
+    dispatch({ type: 'paidAfterAll', planId, userId: who });
+    if (now.step === 'unlocking' || now.step === 'done' || (now.step === 'buying' && now.phase !== 'starting')) return;
+    checkout.current++;   // one that was about to open must not
+    void waitForUnlock(who, planId);
+  }, [waitForUnlock]);
+
   const run = useCallback(async (who: string, planId: PlanId) => {
     const mine = ++checkout.current;
-    /* the server files a payment under the profile, so there has to be one; and what the player owns is asked again now,
-       because another device or an earlier payment may have changed it since the offer opened */
-    const [profile, now] = await Promise.all([
-      withTimeout(ensure({ id: who, email: email ?? undefined }), PROFILE_TIMEOUT_MS), refresh(),
-    ]);
+    /* the server files a payment under the profile, so there has to be one, also for the sync that follows */
+    const profile = await withTimeout(ensure({ id: who, email: email ?? undefined }), PROFILE_TIMEOUT_MS);
     if (mine !== checkout.current) return;
-    if (!profile.ok || !now) return dispatch({ type: 'notPaid', failure: 'failed', userId: who });
+    if (!profile.ok) return dispatch({ type: 'notPaid', failure: 'failed', userId: who });
+    const { synced, refusal, access: now } = await sync(who);
+    if (mine !== checkout.current) return;
+    if (!now) return dispatch({ type: 'notPaid', failure: 'failed', userId: who });
     const verdict = mayBuy(now, PLAN_KEY[planId]);
     if (verdict === 'open') return dispatch({ type: 'unlocked', planId: null, userId: who });
     if (verdict === 'closed') return dispatch({ type: 'notPaid', failure: 'unavailable', userId: who });
 
+    if (!synced) return dispatch({ type: 'notPaid', failure: refusal === 'tooOften' ? refusal : 'failed', userId: who });
+
     dispatch({ type: 'phase', phase: 'open', userId: who });
     const res = await service.purchase({ userId: who, planId, email });
     if (mine !== checkout.current) {
-      if (res.ok) dispatch({ type: 'paidAfterAll', planId, userId: who });
+      if (res.ok) paidLate(who, planId);
       return;
     }
     const failure = res.ok ? null : res.reason ?? 'failed';
@@ -126,12 +144,14 @@ export function usePurchase(
     }
     if (failure !== 'unavailable') {
       dispatch({ type: 'phase', phase: 'checking', userId: who });
-      const { access: after } = await sync(who);
+      const { synced: sure, access: after } = await sync(who);
       if (mine !== checkout.current) return;
       if (owns(after, PLAN_KEY[planId])) return dispatch({ type: 'unlocked', planId, userId: who });
+      /* no answer is not a no; a declined card is one, from the shop itself */
+      if (!sure && failure !== 'declined') return dispatch({ type: 'notPaid', failure: 'unchecked', userId: who });
     }
     dispatch({ type: 'notPaid', failure, userId: who });
-  }, [email, service, ensure, refresh, sync, waitForUnlock]);
+  }, [email, service, ensure, sync, waitForUnlock, paidLate]);
 
   const buy = useCallback((planId: PlanId) => {
     if (!userId || tapped.current === state || !plansOnSale(state)?.[planId]) return;

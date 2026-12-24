@@ -10,8 +10,8 @@ import { PROFILE_TIMEOUT_MS, SYNC_TURNS, UNLOCK_WAITS_MS, usePurchase } from './
 const FREE: Access = { ...PAYMENTS_OFF, paymentsOn: true };
 const PLUS: Access = { ...FREE, plus: true, voyage: true };
 const VOYAGER: Access = { ...FREE, voyage: true, voyageSource: 'revenuecat' };
-const plan = (id: 'monthly' | 'voyage') => ({ id, price: '€3.00', amountMicros: 3_000_000, currency: 'EUR', trial: null });
-const plans: Plans = { monthly: plan('monthly'), voyage: plan('voyage') };
+const plan = (id: PlanId) => ({ id, price: '€3.00', amountMicros: 3_000_000, currency: 'EUR', trial: null });
+const plans: Plans = { monthly: plan('monthly'), yearly: plan('yearly'), voyage: plan('voyage') };
 
 let pay: (r: BillingResult<null>) => void;
 let shop: BillingService;
@@ -48,6 +48,7 @@ async function checkout(planId: PlanId = 'monthly') {
   await tick();
   act(() => hook.result.current.buy(planId));
   await tick();
+  sync.mockClear();   // the one before the checkout; what follows it is counted from here
   return hook;
 }
 const settle = (r: BillingResult<null>) => act(async () => { pay(r); await vi.advanceTimersByTimeAsync(0); });
@@ -170,7 +171,15 @@ describe('usePurchase', () => {
       server = PAYMENTS_OFF;
       expect(await offered('monthly')).toEqual({ step: 'failed', plans, failure: 'unavailable' });
       expect(shop.purchase).not.toHaveBeenCalled();
-      expect(sync).not.toHaveBeenCalled();
+    });
+    it('does not open when the shop could not be read again, and says when that takes a few minutes', async () => {
+      sync.mockResolvedValue({ synced: false, access: FREE });
+      expect(await offered('monthly')).toEqual({ step: 'failed', plans, failure: 'failed' });
+      sync.mockResolvedValue({ synced: false, refusal: 'tooOften', access: FREE });
+      expect(await offered('monthly')).toEqual({ step: 'failed', plans, failure: 'tooOften' });
+      expect(shop.purchase).not.toHaveBeenCalled();
+      sync.mockResolvedValue({ synced: false, access: PLUS });   // no need to ask: it is already theirs
+      expect(await offered('monthly')).toEqual({ step: 'done', planId: null });
     });
     it('makes sure of the profile the payment is filed under', async () => {
       ensure.mockResolvedValueOnce(fail('offline'));
@@ -299,6 +308,105 @@ describe('usePurchase', () => {
       await tick(ALL_WAITS);
       unmount();
       expect(sync.mock.calls.length + refresh.mock.calls.length).toBe(asked);
+    });
+  });
+
+  /* The shop knows of a payment at once; the server's database only after a sync that works, or the webhook, which is
+     late here. */
+  describe('a payment the database has not heard of', () => {
+    let inShop: Access;
+    let reachable: boolean;
+    beforeEach(() => {
+      inShop = FREE;
+      reachable = true;
+      sync.mockImplementation(async () => {
+        if (reachable) server = inShop;
+        return { synced: reachable, access: server };
+      });
+    });
+
+    it('is not made again as another plan after the page is loaded anew', async () => {
+      const first = await checkout('monthly');
+      inShop = PLUS;
+      reachable = false;
+      await settle(ok(null));
+      expect(first.result.current.state.step).toBe('unlocking');
+      first.unmount();
+
+      reachable = true;
+      expect(await refresh()).toEqual(FREE);
+      const { result } = await checkout('yearly');
+      expect(result.current.state).toEqual({ step: 'done', planId: null });
+      expect(shop.purchase).toHaveBeenCalledOnce();
+    });
+
+    it('is not taken for a no when the checkout reads as cancelled and the shop cannot be reached', async () => {
+      const { result } = await checkout('monthly');
+      inShop = PLUS;
+      reachable = false;
+      await settle(fail('Back on the page that says it is paid', 'cancelled'));
+      expect(result.current.state).toEqual({ step: 'failed', plans, failure: 'unchecked' });
+      act(() => result.current.buy('yearly'));
+      await tick();
+      expect(result.current.state).toEqual({ step: 'failed', plans, failure: 'failed' });
+      reachable = true;
+      act(() => result.current.buy('yearly'));
+      await tick();
+      expect(result.current.state).toEqual({ step: 'done', planId: null });
+      expect(shop.purchase).toHaveBeenCalledOnce();
+    });
+
+    /* a checkout left without an answer, asked about until the player is let back to the plans */
+    async function startedOver() {
+      const hook = await checkout('monthly');
+      const answer = pay;
+      act(() => hook.result.current.leaveCheckout());
+      await tick(ALL_WAITS);
+      act(() => hook.result.current.startOver());
+      expect(hook.result.current.state).toEqual({ step: 'ready', plans });
+      const paid = () => act(async () => { inShop = PLUS; reachable = false; answer(ok(null)); await vi.advanceTimersByTimeAsync(0); });
+      return { ...hook, paid };
+    }
+    it('takes the plans off the page again when the shop says "paid" late', async () => {
+      const { result, paid } = await startedOver();
+      await paid();
+      expect(result.current.state).toMatchObject({ step: 'unlocking', planId: 'monthly', cause: 'paid', stalled: false });
+      act(() => result.current.buy('yearly'));
+      reachable = true;
+      await tick(ALL_WAITS);
+      expect(result.current.state).toEqual({ step: 'done', planId: 'monthly' });
+      expect(shop.purchase).toHaveBeenCalledOnce();
+    });
+    it('stops a second checkout that was about to open', async () => {
+      const { result, paid } = await startedOver();
+      let answerSync!: (o: SyncOutcome) => void;
+      sync.mockReturnValueOnce(new Promise(r => { answerSync = r; }));
+      act(() => result.current.buy('yearly'));
+      await tick();
+      await paid();
+      await act(async () => { answerSync({ synced: true, access: FREE }); await vi.advanceTimersByTimeAsync(0); });
+      expect(result.current.state).toMatchObject({ step: 'unlocking', planId: 'monthly' });
+      expect(shop.purchase).toHaveBeenCalledOnce();
+    });
+    it('is found by the player who made it, and never shown to the next one', async () => {
+      const { result, rerender, paid } = await startedOver();
+      rerender({ id: 'u2' });
+      await paid();
+      expect(result.current.state).toEqual({ step: 'idle' });
+      rerender({ id: 'u1' });
+      expect(result.current.state).toEqual({ step: 'idle' });
+    });
+
+    it('stays inside the ten syncs a player has in ten minutes: two for a cancelled purchase, three for a paid one', async () => {
+      const { result } = await checkout();   // its one sync is cleared
+      await settle(fail('closed', 'cancelled'));
+      expect(sync).toHaveBeenCalledTimes(2 - 1);
+      sync.mockClear();
+      act(() => result.current.buy('monthly'));
+      await tick();
+      await settle(ok(null));
+      await tick(ALL_WAITS);
+      expect(sync).toHaveBeenCalledTimes(3);
     });
   });
 });

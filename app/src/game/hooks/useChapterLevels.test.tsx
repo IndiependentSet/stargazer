@@ -9,6 +9,16 @@ import { useChapterLevels } from './useChapterLevels';
 vi.mock('../../services/logger', () => ({ logger: { error: vi.fn() } }));
 
 describe('useChapterLevels', () => {
+  it('has the levels of a chapter it comes back to', async () => {
+    const { result, rerender } = renderHook(({ i }) => useChapterLevels(CHAPTERS[i], mockLevelSource), { initialProps: { i: 0 } });
+    for (const i of [0, 1, 0]) {
+      rerender({ i });
+      await act(async () => {});
+      expect(result.current.levels).toHaveLength(CHAPTERS[i].to - CHAPTERS[i].from + 1);
+      expect(result.current.levels).not.toContain(null);
+    }
+  });
+
   it('asks again for the levels the player had to buy, once they have, and leaves the others alone', async () => {
     const chapter = CHAPTERS[1], last = chapter.from + 1;
     let bought = false;

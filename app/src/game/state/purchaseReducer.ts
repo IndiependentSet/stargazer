@@ -12,7 +12,10 @@ export type BuyingPhase = 'starting' | 'open' | 'checking';
     unlocking: paid, or possibly paid, but the server doesn't say so yet (`stalled`: it has been asked enough times, the
     player may ask again); it holds until the server says yes, whatever page is open · done: the server says it is theirs
     (`planId` null: it already was, and nothing was bought) · cancelled: the player closed the checkout · failed: `plans`
-    are there when the purchase failed (declined: the payment was refused), null when the shop itself could not be opened */
+    are there when the purchase failed (declined: the payment was refused · tooOften:
+    the shop has been asked too many times to be sure the player hasn't paid already, so the checkout stays shut for a few
+    minutes · unchecked: the checkout closed, and whether it was paid could not be checked, so never say it wasn't: the next
+    purchase checks first), null when the shop itself could not be opened */
 export type PurchaseState =
   | { step: 'idle' }
   | { step: 'loading' }
@@ -23,7 +26,9 @@ export type PurchaseState =
   | { step: 'cancelled'; plans: Plans; planId: PlanId }
   | { step: 'failed'; plans: Plans | null; failure: PurchaseFailure };
 
-export type PurchaseFailure = 'unavailable' | 'failed' | 'declined';
+/** The server could not read the shop: before a checkout, or after one. */
+type CheckFailure = 'tooOften' | 'unchecked';
+export type PurchaseFailure = 'unavailable' | 'failed' | 'declined' | CheckFailure;
 
 export type PurchaseAction =
   | { type: 'open' }
@@ -33,7 +38,7 @@ export type PurchaseAction =
   | { type: 'phase'; phase: BuyingPhase }
   | { type: 'paid' }
   | { type: 'paidAfterAll'; planId: PlanId }
-  | { type: 'notPaid'; failure: BillingFailure }
+  | { type: 'notPaid'; failure: BillingFailure | CheckFailure }
   | { type: 'stalled' }
   | { type: 'checkAgain' }
   | { type: 'startOver' }
@@ -42,7 +47,8 @@ export type PurchaseAction =
 
 export const IDLE: PurchaseState = { step: 'idle' };
 
-const shopFailure = (f: BillingFailure): PurchaseFailure => (f === 'unavailable' || f === 'declined' ? f : 'failed');
+const shopFailure = (f: BillingFailure | CheckFailure): PurchaseFailure =>
+  (f === 'cancelled' || f === 'alreadyOwned' || f === 'unknown' ? 'failed' : f);
 
 /** The plans that can be bought from here: with an offer on screen and no payment under way. */
 export const plansOnSale = (s: PurchaseState): Plans | null =>
@@ -64,8 +70,12 @@ export function purchaseReducer(s: PurchaseState, a: PurchaseAction): PurchaseSt
       return plans?.[a.planId] ? { step: 'buying', plans, planId: a.planId, phase: 'starting' } : s;
     }
     case 'phase': return s.step === 'buying' ? { ...s, phase: a.phase } : s;
-    /* the shop's answer, come after the player stopped waiting for it */
-    case 'paidAfterAll': return s.step === 'unlocking' && s.planId === a.planId ? { ...s, cause: 'paid' } : s;
+    /* the shop's answer, come after the player stopped waiting for it, whatever they are looking at now. Only another
+       checkout already open is left alone: the server is asked when that one ends */
+    case 'paidAfterAll':
+      if (s.step === 'unlocking') return s.planId === a.planId ? { ...s, cause: 'paid' } : s;
+      if (s.step === 'done' || (s.step === 'buying' && s.phase !== 'starting')) return s;
+      return { step: 'unlocking', plans: ('plans' in s && s.plans) || {}, planId: a.planId, cause: 'paid', stalled: false };
     case 'paid': return s.step === 'buying' ? { step: 'unlocking', plans: s.plans, planId: s.planId, cause: 'paid', stalled: false } : s;
     case 'notPaid': {
       if (s.step !== 'buying') return s;
