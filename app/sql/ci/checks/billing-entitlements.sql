@@ -32,8 +32,8 @@ insert into public.profiles (id, username) select ('b1000000-0000-0000-0000-0000
 insert into public.admins (user_id) values ('b1000000-0000-0000-0000-000000000001');
 -- 2 is past the free levels, 3 is exactly at their end
 insert into public.campaign_clears (user_id, level_no, cats_used, par, stars, campaign_stars, pool_version) values
-  ('b1000000-0000-0000-0000-000000000002', 23, 3, 3, 1, 1, 1), ('b1000000-0000-0000-0000-000000000002', 24, 3, 3, 1, 1, 1),
-  ('b1000000-0000-0000-0000-000000000003', 22, 3, 3, 1, 1, 1);
+  ('b1000000-0000-0000-0000-000000000002', 11, 3, 3, 1, 1, 1), ('b1000000-0000-0000-0000-000000000002', 12, 3, 3, 1, 1, 1),
+  ('b1000000-0000-0000-0000-000000000003', 10, 3, 3, 1, 1, 1);
 
 do $$
 declare
@@ -55,7 +55,7 @@ begin
   set local role anon;
   perform public.act_as(null);
   if public.payments_on() then raise exception 'payments start on'; end if;
-  if public.my_access() <> '{"payments_on":false,"plus":false,"plus_until":null,"voyage":false,"voyage_source":null,"voyage_free_until":22,"rush_daily_runs":3,"rush_runs_today":0}'::jsonb then
+  if public.my_access() <> '{"payments_on":false,"plus":false,"plus_until":null,"voyage":false,"voyage_source":null,"voyage_free_until":10,"rush_daily_runs":3,"rush_runs_today":0}'::jsonb then
     raise exception 'my_access signed out: %', public.my_access();
   end if;
   reset role;
@@ -199,7 +199,7 @@ begin
   perform public.act_as(early);
   if not (public.my_access() @> '{"payments_on":true,"plus":false,"voyage":true,"voyage_source":"early_player"}') then raise exception 'the early player: %', public.my_access(); end if;
   perform public.act_as(late);
-  if (public.my_access() ->> 'voyage')::boolean then raise exception 'level 22 was enough for the free voyage'; end if;
+  if (public.my_access() ->> 'voyage')::boolean then raise exception 'level 10 was enough for the free voyage'; end if;
 
   -- off, a made-up clear, on again: no second snapshot
   perform public.act_as(boss);

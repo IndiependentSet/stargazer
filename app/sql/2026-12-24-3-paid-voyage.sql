@@ -2,7 +2,7 @@
 -- see app/sql/README.md). Safe to run twice.
 --
 -- Why: with payments on, the Voyage is free up to
--- billing_settings.voyage_free_until (22, the Moon and Mercury) and the rest
+-- billing_settings.voyage_free_until (10, the Moon) and the rest
 -- needs the Voyage or Stargazer+. With payments off nothing here applies.
 --
 --   campaign_level(n)   past the free levels answers PT402 'needs voyage' to
