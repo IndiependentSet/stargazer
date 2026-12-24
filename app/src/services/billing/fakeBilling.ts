@@ -11,9 +11,10 @@ const PLANS: Plans = {
   voyage: { id: 'voyage', price: '€5.00', amountMicros: 5_000_000, currency: 'EUR', trial: null },
 };
 
-const FAILURES: readonly string[] = ['cancelled', 'alreadyOwned', 'pending', 'unavailable', 'failed'] satisfies BillingFailure[];
+const FAILURES: readonly string[] = ['cancelled', 'alreadyOwned', 'declined', 'unknown', 'unavailable', 'failed'] satisfies BillingFailure[];
 
-/** `outcome` is how a purchase ends: one of the failures, or anything else for a payment that goes through.
+/** `outcome` is how a purchase ends: one of the failures, 'never' for one that doesn't, or anything else for a payment
+    that goes through.
     'unavailable' also leaves the shop with nothing on sale. */
 export function createFakeBilling(outcome = 'paid', delayMs = 600): BillingService {
   const failure = FAILURES.includes(outcome) ? outcome as BillingFailure : null;
@@ -21,7 +22,7 @@ export function createFakeBilling(outcome = 'paid', delayMs = 600): BillingServi
   return {
     available: true,
     loadPlans: () => later(failure === 'unavailable' ? fail('fake: nothing is on sale', failure) : ok(PLANS)),
-    purchase: () => later(failure ? fail('fake: ' + failure, failure) : ok(null)),
+    purchase: () => (outcome === 'never' ? new Promise(() => {}) : later(failure ? fail('fake: ' + failure, failure) : ok(null))),
     manageUrl: () => later(ok('https://example.com/fake-subscription')),
   };
 }

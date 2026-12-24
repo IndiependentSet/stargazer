@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RunSummary } from '../../domain/survival';
 import { logger } from '../../services/logger';
-import { fail, type Result } from '../../services/result';
-import { startSurvivalRun, submitSurvivalSite } from '../../services/repositories/survival';
+import { fail, withTimeout, type Result } from '../../services/result';
+import { isFinalRefusal, startSurvivalRun, submitSurvivalSite } from '../../services/repositories/survival';
+import { retryDelay } from './useSurvivalLevels';
 
 /** The two server calls a recorded run makes. */
 export interface SurvivalRecorderRepo {
@@ -21,10 +22,17 @@ export interface SurvivalRecorder {
   settled: boolean;
   /** the server's answer to `begin`: the run's id, or why there is no run; null until it has answered */
   opened: Result<string> | null;
-  /** open the run on the server under its seed; the first call wins, later ones do nothing */
-  begin: (seed: string) => void;
+  /** open the run on the server under its seed; the first call wins, later ones do nothing. `tries`: how often to ask, with
+      the same seed, while no answer comes: the server gives back the run it had already opened, so a lost reply costs
+      the player nothing */
+  begin: (seed: string, tries?: number) => void;
   record: (step: number, nodes: number[]) => void;
 }
+
+/** Longest wait for one answer to a start that will be tried again. */
+export const START_TIMEOUT_MS = 8000;
+
+const wait = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms); });
 
 /* Registers a survival run on the server for a signed-in player. The run is still played locally whatever happens
    here: a missing migration or a dropped connection only turns `status` to 'unsaved'. Submits go out one at a
@@ -51,14 +59,22 @@ export function useSurvivalRecorder(userId: string | null, repo: SurvivalRecorde
   }, []);
 
   const seed = useRef('');
-  const begin = useCallback((runSeed: string) => {
+  const begin = useCallback((runSeed: string, tries = 1) => {
     if (!userId || runId.current) return;
     seed.current = runSeed;
     open();
-    runId.current = repo.start(runSeed).catch((e: unknown) => {
+    const start = () => repo.start(runSeed).catch((e: unknown): Result<string> => {
       logger.error('survival start', e);
       return fail(String(e));
-    }).then(r => {
+    });
+    const persist = async (): Promise<Result<string>> => {
+      for (let failures = 1; ; failures++) {
+        const r = await withTimeout(start(), START_TIMEOUT_MS);
+        if (r.ok || failures >= tries || !mounted.current || isFinalRefusal(r.error)) return r;
+        await wait(retryDelay(failures));
+      }
+    };
+    runId.current = (tries > 1 ? persist() : start()).then(r => {
       settle(r.ok);
       if (mounted.current) setOpened(r);
       return r.ok ? r.data : null;

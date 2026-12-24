@@ -8,7 +8,7 @@ const calls: unknown[][] = [];
 const answer = (name: string) => Promise.resolve({ data: null, error: null, ...responses[name] });
 function table(name: string) {
   const q: Record<string, unknown> = { then: (resolve: (v: unknown) => unknown) => answer(name).then(resolve) };
-  for (const m of ['select', 'eq', 'gte', 'lte']) q[m] = (...args: unknown[]) => { calls.push([name, m, ...args]); return q; };
+  for (const m of ['select', 'eq', 'gte', 'lte', 'maybeSingle', 'insert', 'update']) q[m] = (...args: unknown[]) => { calls.push([name, m, ...args]); return q; };
   return q;
 }
 const logged = vi.fn();
@@ -24,6 +24,7 @@ vi.mock('../supabase/client', () => ({
 
 const { getAccess, syncBilling } = await import('./access');
 const { getArchiveClears, getArchiveDays, getArchiveWeek, recordArchiveClear } = await import('./archive');
+const { ensureProfile } = await import('./profiles');
 const { isLocked } = await import('../result');
 const { isNoRunsLeft, startSurvivalRun } = await import('./survival');
 
@@ -57,6 +58,34 @@ describe('syncBilling', () => {
     expect((await syncBilling()).ok).toBe(false);
     responses['billing-sync'] = { error: { message: 'non-2xx' } };
     expect(await syncBilling()).toEqual({ ok: false, error: 'non-2xx' });
+  });
+});
+
+describe('a sync the server refuses', () => {
+  const refused = (status: number, error: string) => ({ error: { message: 'non-2xx', context: new Response(JSON.stringify({ ok: false, error }), { status }) } });
+  it('says why, from the body of the reply', async () => {
+    const said = async (status: number, code: string) => { responses['billing-sync'] = refused(status, code); return syncBilling(); };
+    expect(await said(401, 'signed_out')).toEqual({ ok: false, error: 'signed_out', reason: 'signedOut' });
+    expect(await said(409, 'no_profile')).toMatchObject({ reason: 'noProfile' });
+    expect(await said(429, 'too_many_requests')).toMatchObject({ reason: 'tooOften' });
+    expect(await said(503, 'try_again')).toMatchObject({ reason: 'tryLater' });
+    expect(await said(500, 'not_configured')).toEqual({ ok: false, error: 'non-2xx' });
+    responses['billing-sync'] = { error: { message: 'relay', context: new Response('<html>', { status: 502 }) } };
+    expect(await syncBilling()).toEqual({ ok: false, error: 'relay' });
+  });
+});
+
+describe('ensureProfile', () => {
+  it('says whether there is a profile now', async () => {
+    const user = { id: 'u1', email: 'a@example.com' };
+    responses.profiles = { data: { id: 'u1' } };
+    expect(await ensureProfile(user)).toEqual({ ok: true, data: null });
+    responses.profiles = { data: null };
+    expect(await ensureProfile(user)).toEqual({ ok: true, data: null });
+    expect(calls.map(c => c[1])).toContain('insert');
+    responses.profiles = offline;
+    expect(await ensureProfile(user)).toEqual({ ok: false, error: 'Failed to fetch' });
+    expect((await ensureProfile(null)).ok).toBe(false);
   });
 });
 

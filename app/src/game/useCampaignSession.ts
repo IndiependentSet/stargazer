@@ -20,8 +20,10 @@ export interface CampaignSession extends PlaySession {
    and to the server through `saveClear`; the score card shows how that went. */
 export function useCampaignSession(
   chapter: Chapter, startLevelNo: number, clears: CampaignClears, record: RecordClear, saveClear: SaveClear,
+  /** the whole voyage is open to the player: levels refused before it was are asked for again */
+  voyageOpen = false,
 ): CampaignSession {
-  const { levels: loaded, locked } = useChapterLevels(chapter);
+  const { levels: loaded, locked } = useChapterLevels(chapter, undefined, voyageOpen);
   const unlocked = unlockedUpTo(clears);
   const levels = useMemo(() => loaded.map((lv, i) => (chapter.from + i <= unlocked ? lv : null)), [loaded, unlocked, chapter.from]);
   const set = useMemo(() => chapterSet(chapter), [chapter]);

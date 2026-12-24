@@ -1,45 +1,58 @@
 import type { BillingFailure, PlanId, Plans } from '../../services/billing';
 
-/** Why an unlock is being waited for: the player has just paid, the shop says they already own it, or the payment has
-    not settled yet. */
-export type UnlockCause = 'paid' | 'alreadyOwned' | 'pending';
+/** Why an unlock is being waited for: the player has just paid, the shop says they already own it, or the shop lost track
+    of the payment, so it may or may not have been taken (never tell them they have paid). */
+export type UnlockCause = 'paid' | 'alreadyOwned' | 'unknown';
 
-/** idle: no offer open · loading: asking the shop for its plans · ready: the plans are here · buying: the checkout is
-    open · unlocking: paid, but the server doesn't say so yet (`stalled`: it has been asked enough times, the player may
-    ask again) · done: the server says it is theirs · cancelled: the player closed the checkout · failed: `plans` are
-    there when the purchase failed, null when the shop itself could not be opened */
+/** starting: making sure of what the player owns, just before · open: the checkout is over the page, or was and never
+    answered · checking: it has closed unpaid, and the server is asked in case it was paid after all */
+export type BuyingPhase = 'starting' | 'open' | 'checking';
+
+/** idle: no offer open · loading: asking the shop for its plans · ready: the plans are here · buying: see `BuyingPhase` ·
+    unlocking: paid, or possibly paid, but the server doesn't say so yet (`stalled`: it has been asked enough times, the
+    player may ask again); it holds until the server says yes, whatever page is open · done: the server says it is theirs
+    (`planId` null: it already was, and nothing was bought) · cancelled: the player closed the checkout · failed: `plans`
+    are there when the purchase failed (declined: the payment was refused), null when the shop itself could not be opened */
 export type PurchaseState =
   | { step: 'idle' }
   | { step: 'loading' }
   | { step: 'ready'; plans: Plans }
-  | { step: 'buying'; plans: Plans; planId: PlanId }
+  | { step: 'buying'; plans: Plans; planId: PlanId; phase: BuyingPhase }
   | { step: 'unlocking'; plans: Plans; planId: PlanId; cause: UnlockCause; stalled: boolean }
-  | { step: 'done'; planId: PlanId }
+  | { step: 'done'; planId: PlanId | null }
   | { step: 'cancelled'; plans: Plans; planId: PlanId }
-  | { step: 'failed'; plans: Plans | null; failure: 'unavailable' | 'failed' };
+  | { step: 'failed'; plans: Plans | null; failure: PurchaseFailure };
+
+export type PurchaseFailure = 'unavailable' | 'failed' | 'declined';
 
 export type PurchaseAction =
   | { type: 'open' }
   | { type: 'loaded'; plans: Plans }
   | { type: 'notLoaded'; failure: BillingFailure }
   | { type: 'buy'; planId: PlanId }
+  | { type: 'phase'; phase: BuyingPhase }
   | { type: 'paid' }
+  | { type: 'paidAfterAll'; planId: PlanId }
   | { type: 'notPaid'; failure: BillingFailure }
   | { type: 'stalled' }
   | { type: 'checkAgain' }
-  | { type: 'unlocked'; planId: PlanId }
+  | { type: 'startOver' }
+  | { type: 'unlocked'; planId: PlanId | null }
   | { type: 'close' };
 
 export const IDLE: PurchaseState = { step: 'idle' };
 
-const shopFailure = (f: BillingFailure): 'unavailable' | 'failed' => (f === 'unavailable' ? f : 'failed');
+const shopFailure = (f: BillingFailure): PurchaseFailure => (f === 'unavailable' || f === 'declined' ? f : 'failed');
 
 /** The plans that can be bought from here: with an offer on screen and no payment under way. */
 export const plansOnSale = (s: PurchaseState): Plans | null =>
   (s.step === 'ready' || s.step === 'cancelled' || s.step === 'failed' ? s.plans : null);
 
-/** Money is on its way or has been taken: opening the offer again must not start over. */
+/** Money is on its way or may have been taken: neither opening the offer again nor closing it may forget that. */
 const committed = (s: PurchaseState) => s.step === 'buying' || s.step === 'unlocking';
+
+/** Only when nobody knows whether the player paid, and the server has said no several times, may they buy again. */
+export const mayStartOver = (s: PurchaseState): boolean => s.step === 'unlocking' && s.stalled && s.cause === 'unknown';
 
 export function purchaseReducer(s: PurchaseState, a: PurchaseAction): PurchaseState {
   switch (a.type) {
@@ -48,19 +61,23 @@ export function purchaseReducer(s: PurchaseState, a: PurchaseAction): PurchaseSt
     case 'notLoaded': return s.step === 'loading' ? { step: 'failed', plans: null, failure: shopFailure(a.failure) } : s;
     case 'buy': {
       const plans = plansOnSale(s);
-      return plans?.[a.planId] ? { step: 'buying', plans, planId: a.planId } : s;
+      return plans?.[a.planId] ? { step: 'buying', plans, planId: a.planId, phase: 'starting' } : s;
     }
-    case 'paid': return s.step === 'buying' ? { ...s, step: 'unlocking', cause: 'paid', stalled: false } : s;
+    case 'phase': return s.step === 'buying' ? { ...s, phase: a.phase } : s;
+    /* the shop's answer, come after the player stopped waiting for it */
+    case 'paidAfterAll': return s.step === 'unlocking' && s.planId === a.planId ? { ...s, cause: 'paid' } : s;
+    case 'paid': return s.step === 'buying' ? { step: 'unlocking', plans: s.plans, planId: s.planId, cause: 'paid', stalled: false } : s;
     case 'notPaid': {
       if (s.step !== 'buying') return s;
       const { plans, planId } = s;
       if (a.failure === 'cancelled') return { step: 'cancelled', plans, planId };
-      if (a.failure === 'alreadyOwned' || a.failure === 'pending') return { step: 'unlocking', plans, planId, cause: a.failure, stalled: false };
+      if (a.failure === 'alreadyOwned' || a.failure === 'unknown') return { step: 'unlocking', plans, planId, cause: a.failure, stalled: false };
       return { step: 'failed', plans, failure: shopFailure(a.failure) };
     }
     case 'stalled': return s.step === 'unlocking' ? { ...s, stalled: true } : s;
     case 'checkAgain': return s.step === 'unlocking' ? { ...s, stalled: false } : s;
-    case 'unlocked': return s.step === 'unlocking' ? { step: 'done', planId: a.planId } : s;
-    case 'close': return s.step === 'buying' ? s : IDLE;
+    case 'startOver': return s.step === 'unlocking' && mayStartOver(s) ? { step: 'ready', plans: s.plans } : s;
+    case 'unlocked': return committed(s) ? { step: 'done', planId: a.planId } : s;
+    case 'close': return committed(s) ? s : IDLE;
   }
 }

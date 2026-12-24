@@ -45,6 +45,11 @@ export function CatastropheApp({ app, onLeave }: Props) {
 
   const badge = staffBadge(auth, session.state.results);
   const openAccount = (from: Exclude<Screen, 'account'>) => { setAccountFrom(from); setScreen('account'); };
+  /* a run goes by what the player may open: a last chance to hear it, which the run doesn't wait for */
+  const openSurvival = () => {
+    if (access.status === 'unknown') void access.refresh();
+    setScreen('survival');
+  };
   const way = <SkinSwitch onSwitch={onLeave} />;
 
   if (screen === 'account') {
@@ -70,14 +75,14 @@ export function CatastropheApp({ app, onLeave }: Props) {
   if (screen === 'campaignPlay' && playing) {
     return (
       <CampaignPlay chapter={playing.chapter} startLevelNo={playing.levelNo} clears={clears} record={record} saveClear={saveClear}
-        userId={auth.userId} badge={badge} onOpenAccount={() => openAccount('campaign')} onOpenHub={() => setScreen('hub')} />
+        userId={auth.userId} voyageOpen={!!access.access?.voyage} badge={badge} onOpenAccount={() => openAccount('campaign')} onOpenHub={() => setScreen('hub')} />
     );
   }
 
   if (screen === 'survival') {
     return (
       <SurvivalScreen userId={auth.userId} badge={badge} best={survivalBest} onFinish={finishSurvival}
-        mode={runMode(access.access, access.status === 'loading', !!auth.userId)}
+        mode={runMode(access.access, !!auth.userId)}
         onOpenAccount={() => openAccount('survival')} onOpenHub={() => setScreen('hub')} />
     );
   }
@@ -128,7 +133,7 @@ export function CatastropheApp({ app, onLeave }: Props) {
         signedIn={!!auth.userId} badge={badge} streak={streak.current} challenges={challenges}
         onOpenDaily={() => setScreen('workOrder')}
         campaignStat={campaignHeadline(clears)} onOpenCampaign={() => setScreen('campaign')}
-        survivalStat={survivalHeadline(survivalRecord)} onOpenSurvival={() => setScreen('survival')}
+        survivalStat={survivalHeadline(survivalRecord)} onOpenSurvival={openSurvival}
         onOpenMatch={() => { setChallengeFriend(null); setScreen('match'); }}
         onOpenAccount={() => openAccount('hub')} onHowItWorks={orientation.show} />
       {overlay}

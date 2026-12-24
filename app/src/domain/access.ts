@@ -24,10 +24,11 @@ export interface Access {
   rushRunsToday: number;
 }
 
-/** Nothing is for sale and nothing is locked: the game as it was before payments. */
+/** Nothing is for sale and nothing is locked: the game as it was before payments. Its numbers are only what a reply that
+    leaves them out falls back to; where the free voyage ends is the server's to say (`voyage_free_until`). */
 export const PAYMENTS_OFF: Access = {
   paymentsOn: false, plus: false, plusUntil: null, voyage: false, voyageSource: null,
-  voyageFreeUntil: 22, rushDailyRuns: 3, rushRunsToday: 0,
+  voyageFreeUntil: 10, rushDailyRuns: 3, rushRunsToday: 0,
 };
 
 const SOURCES: readonly unknown[] = ['revenuecat', 'early_player', 'gift'] satisfies VoyageSource[];
@@ -65,6 +66,11 @@ export const mayOffer = (a: Access | null, key: AccessKey): boolean => !!a && a.
 export const owns = (a: Access | null, key: AccessKey): boolean =>
   !!a && (key === 'plus' ? a.plus : a.voyageSource !== null);
 
+/** Asked with the newest answer, just before a checkout opens. open: they can already open it, on its own or through
+    Stargazer+, so there is nothing to pay for · closed: nothing is for sale. Owning the voyage doesn't stop anyone from
+    buying Stargazer+. */
+export const mayBuy = (a: Access, key: AccessKey): 'yes' | 'open' | 'closed' => (a[key] ? 'open' : a.paymentsOn ? 'yes' : 'closed');
+
 export type Opening = 'open' | 'locked' | 'unknown';
 
 /** Whether a voyage level has been paid for (whether it has been reached is `unlockedUpTo`'s business). */
@@ -78,14 +84,17 @@ export const chapterAccess = (a: Access | null, ch: Pick<Chapter, 'from'>): Open
 
 /** tonight: the night everyone plays · open: a past night the player may open · locked: one Stargazer+ opens ·
     unpublished: a past night the archive doesn't have · future: not yet · asToday: there is no archive to speak of
-    (payments off, or not known), so a past night is just its moon */
+    (payments off for somebody without Stargazer+, or not known), so a past night is just its moon */
 export type NightOpening = 'tonight' | 'open' | 'locked' | 'unpublished' | 'future' | 'asToday';
+
+/** Whether there is an archive to speak of: turning payments off doesn't take it from who has Stargazer+. */
+export const hasArchive = (a: Access | null): a is Access => !!a && (a.paymentsOn || a.plus);
 
 /** `published` is the archive's list of nights; null while it isn't known. */
 export function nightAccess(a: Access | null, day: number, today: number, published: ReadonlySet<number> | null): NightOpening {
   if (day === today) return 'tonight';
   if (day > today) return 'future';
-  if (!a || !a.paymentsOn || !published) return 'asToday';
+  if (!hasArchive(a) || !published) return 'asToday';
   if (!published.has(day)) return 'unpublished';
   return a.plus ? 'open' : 'locked';
 }
@@ -105,17 +114,17 @@ export function rushStart(a: Access | null, signedIn: boolean): RushStart {
 }
 
 /** How a Meteor Rush run deals with the server.
-    wait: not known yet, hold the run · free: levels first, the run is registered once the first is on the board
-    (payments off) · counted: the run is registered first, and only then are its levels asked for · practice: never
-    registered, never a best run */
-export type RunMode = 'wait' | 'free' | 'counted' | 'practice';
+    free: levels first, the run is registered once the first is on the board (payments off) · counted: the run is
+    registered first, and only then are its levels asked for · unsure: the server hasn't said which of the two it is, so
+    the run is registered first, and played as an unsaved free one if that fails · practice: never registered, never a
+    best run */
+export type RunMode = 'free' | 'counted' | 'unsure' | 'practice';
 
-/** The mode for a run about to start. Asked for as practice it is never registered, whatever is known: it must not cost
-    the player a counted run. `a` null after loading means the server could not say: a signed-in player's run is then
-    registered first, which is right whether payments are on or not. */
-export function runMode(a: Access | null, loading: boolean, signedIn: boolean, practice = false): RunMode {
+/** The mode for a run about to start; it never waits to know `a`. Asked for as practice it is never registered, whatever
+    is known: it must not cost the player a counted run. */
+export function runMode(a: Access | null, signedIn: boolean, practice = false): RunMode {
   if (practice) return 'practice';
-  if (!a) return loading ? 'wait' : signedIn ? 'counted' : 'free';
+  if (!a) return signedIn ? 'unsure' : 'free';
   return a.paymentsOn ? 'counted' : 'free';
 }
 

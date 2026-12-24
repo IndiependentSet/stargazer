@@ -20,9 +20,12 @@ export interface Plan extends Money {
 /** The plans on sale now; one the shop doesn't have is left out. */
 export type Plans = Partial<Record<PlanId, Plan>>;
 
-/** cancelled: the player closed the checkout · alreadyOwned: the shop says they have it · pending: the payment has not
-    settled yet · unavailable: nothing can be sold here (no key, no offering, no such plan) · failed: anything else */
-export type BillingFailure = 'cancelled' | 'alreadyOwned' | 'pending' | 'unavailable' | 'failed';
+/** cancelled: the checkout was closed · alreadyOwned: the shop says they have it · declined: the payment was refused ·
+    unknown: the checkout was open and the shop lost track of it, so they may have paid · unavailable: nothing can be sold
+    here (no key, no offering, no such plan) · failed: anything else.
+    None of them proves that no money moved ("cancelled" is also what Back on the "you have paid" page gives): once a
+    checkout has been open, ask the server before selling again. */
+export type BillingFailure = 'cancelled' | 'alreadyOwned' | 'declined' | 'unknown' | 'unavailable' | 'failed';
 export type BillingResult<T> = Result<T, BillingFailure>;
 
 export interface PurchaseOrder {
@@ -38,7 +41,8 @@ export interface BillingService {
   /** false when nothing can be sold in this build: show no offer */
   available: boolean;
   loadPlans(userId: string): Promise<BillingResult<Plans>>;
-  /** Opens the checkout over the page. `ok` means paid, not unlocked. */
+  /** Opens the checkout over the page. `ok` means paid, not unlocked. It may never settle, even once paid: the SDK loses
+      its answer when the request it makes after a payment fails. Never leave a player with nothing but this to wait for. */
   purchase(order: PurchaseOrder): Promise<BillingResult<null>>;
   /** Where the player manages their subscription; null when they have none. */
   manageUrl(userId: string): Promise<BillingResult<string | null>>;

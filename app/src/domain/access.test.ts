@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  chapterAccess, levelAccess, mayOffer, nightAccess, owns, parseAccess, PAYMENTS_OFF, runMode, rushStart, yearlySaving, type Access,
+  chapterAccess, hasArchive, levelAccess, mayBuy, mayOffer, nightAccess, owns, parseAccess, PAYMENTS_OFF, runMode, rushStart, yearlySaving, type Access,
 } from './access';
 import { CHAPTERS } from './campaign';
 
@@ -14,6 +14,10 @@ const reply = {
 };
 
 describe('parseAccess', () => {
+  it('trusts the server that Stargazer+ is on past its end date: a renewal has a day to arrive', () => {
+    expect(parseAccess({ payments_on: true, plus: true, plus_until: '2020-01-01T00:00:00Z' }))
+      .toMatchObject({ plus: true, voyage: true, plusUntil: '2020-01-01T00:00:00Z' });
+  });
   it('reads the server’s reply', () => {
     expect(parseAccess(reply)).toEqual({
       paymentsOn: true, plus: true, plusUntil: '2027-01-24T00:00:00Z', voyage: true, voyageSource: 'early_player',
@@ -52,9 +56,13 @@ describe('offers', () => {
 
 describe('the voyage', () => {
   it('locks the levels past the free ones, for who has neither', () => {
-    expect([levelAccess(FREE, 22), levelAccess(FREE, 23)]).toEqual(['open', 'locked']);
+    expect([levelAccess(FREE, 10), levelAccess(FREE, 11)]).toEqual(['open', 'locked']);
     expect([levelAccess(VOYAGER, 100), levelAccess(PLUS, 100)]).toEqual(['open', 'open']);
-    expect(CHAPTERS.map(c => chapterAccess(FREE, c))).toEqual(['open', 'open', 'locked', 'locked', 'locked', 'locked', 'locked']);
+    expect(CHAPTERS.map(c => chapterAccess(FREE, c))).toEqual(['open', 'locked', 'locked', 'locked', 'locked', 'locked', 'locked']);
+  });
+  it('ends the free part where the server says, not where the app expects it', () => {
+    const moved = parseAccess({ payments_on: true, voyage_free_until: 22 });
+    expect([levelAccess(moved, 22), levelAccess(moved, 23)]).toEqual(['open', 'locked']);
   });
   it('locks nothing with payments off, and does not say when it is not known', () => {
     expect(levelAccess(PAYMENTS_OFF, 100)).toBe('open');
@@ -75,6 +83,25 @@ describe('nightAccess', () => {
   });
 });
 
+describe('with payments turned off again', () => {
+  const MEMBER: Access = { ...PLUS, paymentsOn: false };
+  it('leaves the archive to who has Stargazer+, and to nobody else', () => {
+    expect([MEMBER, PAYMENTS_OFF, FREE, null].map(hasArchive)).toEqual([true, false, true, false]);
+    const published = new Set([8, 9]);
+    expect([9, 7].map(d => nightAccess(MEMBER, d, 10, published))).toEqual(['open', 'unpublished']);
+    expect(rushStart(MEMBER, true)).toEqual({ kind: 'asToday' });
+  });
+});
+
+describe('mayBuy', () => {
+  it('sells nothing the player can already open', () => {
+    expect([mayBuy(FREE, 'plus'), mayBuy(FREE, 'voyage')]).toEqual(['yes', 'yes']);
+    expect([mayBuy(PLUS, 'plus'), mayBuy(PLUS, 'voyage')]).toEqual(['open', 'open']);
+    expect([mayBuy(VOYAGER, 'plus'), mayBuy(VOYAGER, 'voyage')]).toEqual(['yes', 'open']);
+    expect(mayBuy(PAYMENTS_OFF, 'plus')).toBe('closed');
+  });
+});
+
 describe('Meteor Rush', () => {
   it('counts the day’s runs, then sends the player to tomorrow', () => {
     expect(rushStart(FREE, true)).toEqual({ kind: 'counted', run: 1, of: 3, practice: false });
@@ -91,12 +118,11 @@ describe('Meteor Rush', () => {
     expect(rushStart(null, false)).toEqual({ kind: 'asToday' });
   });
   it('picks how a run deals with the server', () => {
-    expect(runMode(PAYMENTS_OFF, false, true)).toBe('free');
-    expect(runMode(FREE, false, true)).toBe('counted');
-    expect(runMode(FREE, false, false)).toBe('counted');
-    for (const a of [PLUS, FREE, null]) expect(runMode(a, false, true, true)).toBe('practice');   // never costs a counted run
-    expect(runMode(null, true, true)).toBe('wait');
-    expect([runMode(null, false, true), runMode(null, false, false)]).toEqual(['counted', 'free']);
+    expect(runMode(PAYMENTS_OFF, true)).toBe('free');
+    expect(runMode(FREE, true)).toBe('counted');
+    expect(runMode(FREE, false)).toBe('counted');
+    for (const a of [PLUS, FREE, null]) expect(runMode(a, true, true)).toBe('practice');   // never costs a counted run
+    expect([runMode(null, true), runMode(null, false)]).toEqual(['unsure', 'free']);
   });
 });
 

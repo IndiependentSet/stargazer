@@ -1,10 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PAYMENTS_OFF, type Access } from '../../domain/access';
+import type { SyncRefusal } from '../../services/repositories/access';
 import { fail, ok, type Result } from '../../services/result';
 
 vi.mock('../../services/repositories/access', () => ({ getAccess: vi.fn(), syncBilling: vi.fn() }));
-const { ACCESS_TIMEOUT_MS, useAccess } = await import('./useAccess');
+const { ACCESS_TIMEOUT_MS, REASK_GAP_MS, SYNC_TIMEOUT_MS, useAccess } = await import('./useAccess');
 
 const FREE: Access = { ...PAYMENTS_OFF, paymentsOn: true };
 const PLUS: Access = { ...FREE, plus: true, voyage: true };
@@ -12,10 +13,10 @@ const PLUS: Access = { ...FREE, plus: true, voyage: true };
 /* A server whose answers the test releases by hand, in any order. */
 function server() {
   const reads: ((r: Result<Access>) => void)[] = [];
-  const syncs: ((r: Result<null>) => void)[] = [];
+  const syncs: ((r: Result<null, SyncRefusal>) => void)[] = [];
   const repo = {
     read: vi.fn(() => new Promise<Result<Access>>(r => { reads.push(r); })),
-    sync: vi.fn(() => new Promise<Result<null>>(r => { syncs.push(r); })),
+    sync: vi.fn(() => new Promise<Result<null, SyncRefusal>>(r => { syncs.push(r); })),
   };
   const hook = renderHook(({ id, ready }) => useAccess(id, ready, repo), { initialProps: { id: 'u1' as string | null, ready: true } });
   return { reads, syncs, repo, ...hook };
@@ -45,6 +46,60 @@ describe('useAccess', () => {
     const s = server();
     await act(async () => { await vi.advanceTimersByTimeAsync(ACCESS_TIMEOUT_MS); });
     expect(s.result.current.status).toBe('unknown');
+  });
+
+  it('takes an answer that comes after it stopped waiting, unless something newer was asked', async () => {
+    vi.useFakeTimers();
+    const s = server();
+    await act(async () => { await vi.advanceTimersByTimeAsync(ACCESS_TIMEOUT_MS + 1000); });
+    await settle(() => s.reads[0](ok(FREE)));
+    expect(s.result.current).toMatchObject({ status: 'known', access: FREE });
+
+    let read: unknown = 'none';
+    await settle(() => { void s.result.current.refresh().then(a => { read = a; }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(ACCESS_TIMEOUT_MS); });
+    expect(read).toBeNull();
+    await settle(() => { void s.result.current.refresh(); });
+    await settle(() => s.reads[2](ok(PLUS)));
+    await settle(() => s.reads[1](ok(FREE)));
+    expect(s.result.current.access).toEqual(PLUS);
+  });
+
+  it('asks again on coming back to the page, not too often, and as soon as the connection is back', async () => {
+    vi.useFakeTimers();
+    const s = server();
+    act(() => { window.dispatchEvent(new Event('focus')); });
+    expect(s.repo.read).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(REASK_GAP_MS); });
+    act(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')); });
+    expect(s.repo.read).toHaveBeenCalledTimes(2);
+    act(() => { window.dispatchEvent(new Event('online')); });
+    expect(s.repo.read).toHaveBeenCalledTimes(3);
+    s.unmount();
+    window.dispatchEvent(new Event('online'));
+    expect(s.repo.read).toHaveBeenCalledTimes(3);
+  });
+
+  it('asks again when the day turns, every day', async () => {
+    vi.useFakeTimers({ now: Date.UTC(2027, 0, 1, 23, 59) });
+    const s = server();
+    await act(async () => { await vi.advanceTimersByTimeAsync(59_000); });
+    expect(s.repo.read).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    expect(s.repo.read).toHaveBeenCalledTimes(2);
+    await act(async () => { await vi.advanceTimersByTimeAsync(86_400_000); });
+    expect(s.repo.read).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not wait forever for the shop', async () => {
+    vi.useFakeTimers();
+    const s = server();
+    await settle(() => s.reads[0](ok(FREE)));
+    let outcome: unknown;
+    await settle(() => { void s.result.current.sync('u1').then(o => { outcome = o; }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(SYNC_TIMEOUT_MS); });
+    await settle(() => s.reads[1](ok(PLUS)));
+    expect(outcome).toEqual({ synced: false, access: PLUS });
   });
 
   it('keeps the last answer when asking again fails', async () => {
@@ -85,9 +140,9 @@ describe('useAccess', () => {
     let outcome: unknown;
     await settle(() => { void s.result.current.sync('u1').then(o => { outcome = o; }); });
     expect(s.repo.read).toHaveBeenCalledTimes(1);
-    await settle(() => s.syncs[0](fail('too_many_requests')));
+    await settle(() => s.syncs[0](fail('too_many_requests', 'tooOften')));
     await settle(() => s.reads[1](ok(PLUS)));
-    expect(outcome).toEqual({ synced: false, access: PLUS });
+    expect(outcome).toEqual({ synced: false, refusal: 'tooOften', access: PLUS });
     expect(s.result.current.access).toEqual(PLUS);
   });
 

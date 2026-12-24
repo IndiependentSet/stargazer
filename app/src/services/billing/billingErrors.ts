@@ -5,14 +5,19 @@ import type { BillingFailure } from './billingService';
    importing the enum itself would bring the whole SDK into the page. */
 const CANCELLED: ErrorCode.UserCancelledError = 1;
 const ALREADY_OWNED: ErrorCode.ProductAlreadyPurchasedError = 6;
-const PENDING: ErrorCode.PaymentPendingError = 20;
+/* what the web checkout throws for a declined card, whatever the code is called */
+const DECLINED: ErrorCode.PaymentPendingError = 20;
+/* "gave up asking whether the payment went through", and "lost the connection", which can be after it did */
+const LOST: ErrorCode.UnknownError = 0;
+const NETWORK: ErrorCode.NetworkError = 10;
 
 const FAILURES: ReadonlyMap<unknown, BillingFailure> = new Map<unknown, BillingFailure>([
-  [CANCELLED, 'cancelled'], [ALREADY_OWNED, 'alreadyOwned'], [PENDING, 'pending'],
+  [CANCELLED, 'cancelled'], [ALREADY_OWNED, 'alreadyOwned'], [DECLINED, 'declined'], [LOST, 'unknown'], [NETWORK, 'unknown'],
 ]);
 
-/** What went wrong, from whatever the SDK threw (a `PurchasesError`, or anything at all). */
+/** How a checkout that had opened ended, from whatever the SDK threw (a `PurchasesError`, or anything at all: without a
+    code there is no telling). */
 export function failureOf(error: unknown): BillingFailure {
   const code = typeof error === 'object' && error !== null ? (error as { errorCode?: unknown }).errorCode : undefined;
-  return FAILURES.get(code) ?? 'failed';
+  return typeof code === 'number' ? FAILURES.get(code) ?? 'failed' : 'unknown';
 }

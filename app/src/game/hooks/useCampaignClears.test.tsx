@@ -107,4 +107,12 @@ describe('useCampaignClears, with the server', () => {
     expect(recordCampaignClear).not.toHaveBeenCalled();
     expect(getCampaignClears).not.toHaveBeenCalled();
   });
+
+  it('goes on saving after a level the server says has to be bought', async () => {
+    const { result } = renderHook(() => useCampaignClears('u1'));
+    await waitFor(() => expect(result.current.persistence).toBe('server'));
+    recordCampaignClear.mockResolvedValueOnce(fail('needs voyage: level 11 is not free', 'locked'));
+    await act(async () => { expect((await result.current.save(11, scoreRun(lv, 3), 0)).ok).toBe(false); });
+    expect(result.current.persistence).toBe('server');
+  });
 });

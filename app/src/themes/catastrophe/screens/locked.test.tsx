@@ -21,9 +21,9 @@ const badge = { label: 'STAFF', sub: '' };
 
 describe('CATASTROPHE INC. in front of something locked', () => {
   it('says a campaign level is locked', async () => {
-    getLevel.mockResolvedValue(fail('needs voyage: level 23 is not free', 'locked'));
+    getLevel.mockResolvedValue(fail('needs voyage: level 11 is not free', 'locked'));
     const onOpenHub = vi.fn();
-    render(<CampaignPlay chapter={CHAPTERS[2]} startLevelNo={23} clears={new Map()} record={vi.fn()} saveClear={vi.fn()} userId="u1" badge={badge}
+    render(<CampaignPlay chapter={CHAPTERS[1]} startLevelNo={11} clears={new Map()} record={vi.fn()} saveClear={vi.fn()} userId="u1" badge={badge}
       onOpenAccount={vi.fn()} onOpenHub={onOpenHub} />);
     expect(await screen.findByText('THIS LEVEL IS LOCKED — OPEN STARGAZER TO UNLOCK IT')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'BACK TO DASHBOARD' }));

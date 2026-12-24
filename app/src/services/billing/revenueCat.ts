@@ -15,6 +15,7 @@ export interface Sdk { Purchases: { configure(config: { apiKey: string; appUserI
 /* About 330 KB compressed: a chunk of its own, asked for only when an offer (or the subscription page) opens. */
 const loadSdk = (): Promise<Sdk> => import('@revenuecat/purchases-js');
 
+const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const nothingToSell = (error: string): { ok: false; error: string; reason?: BillingFailure } => fail(error, 'unavailable');
 
 /* RevenueCat Web Billing. Each player gets an SDK instance of their own, configured with their id, rather than one whose
@@ -39,9 +40,8 @@ export function createRevenueCat(apiKey: string | undefined, load: () => Promise
     try {
       return await question(await shopFor(apiKey, userId));
     } catch (e) {
-      const reason = failureOf(e);
-      if (reason === 'failed') logger.error(scope, e);
-      return fail(e instanceof Error ? e.message : String(e), reason);
+      logger.error(scope, e);
+      return fail(message(e), 'failed');
     }
   }
 
@@ -56,8 +56,14 @@ export function createRevenueCat(apiKey: string | undefined, load: () => Promise
       const rcPackage = offering && packagesOf(offering)[planId];
       if (!rcPackage) return nothingToSell('not on sale: ' + planId);
       /* what the SDK says the player now owns is left unread on purpose: the server decides */
-      await shop.purchase({ rcPackage, customerEmail: email ?? undefined });
-      return ok(null);
+      try {
+        await shop.purchase({ rcPackage, customerEmail: email ?? undefined });
+        return ok(null);
+      } catch (e) {
+        const reason = failureOf(e);
+        if (reason === 'failed' || reason === 'unknown') logger.error('purchase', e);
+        return fail(message(e), reason);
+      }
     }),
     manageUrl: userId => ask('manageUrl', userId, async shop => ok((await shop.getCustomerInfo()).managementURL)),
   };

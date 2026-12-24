@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { Access } from '../../domain/access';
+import { hasArchive, type Access } from '../../domain/access';
 import { tallyNights } from '../../domain/nights';
 import type { Level, Night } from '../../domain/types';
 import { useResource } from '../../hooks/useResource';
@@ -7,9 +7,10 @@ import { getArchiveClears, getArchiveDays, getArchiveWeek, type ArchiveClear } f
 
 const NO_CLEARS: ArchiveClear[] = [];
 
-/** The past nights the archive holds, for `nightAccess`; null while it isn't known, or with payments off (not even asked). */
+/** The past nights the archive holds, for `nightAccess`; null while it isn't known, or when there is no archive to speak of (not
+    even asked). */
 export function useArchiveDays(access: Access | null): ReadonlySet<number> | null {
-  const res = useResource(access?.paymentsOn ? 'archive-days' : null, getArchiveDays);
+  const res = useResource(hasArchive(access) ? 'archive-days' : null, getArchiveDays);
   return useMemo(() => (res.data ? new Set(res.data) : null), [res.data]);
 }
 
@@ -24,7 +25,7 @@ export interface ArchiveNights {
 /** What the player has charted in the archive from `fromDay` to `toDay`. A failed read shows nothing charted. */
 export function useArchiveNights(access: Access | null, userId: string | null, fromDay: number, toDay: number): ArchiveNights {
   /* somebody whose Stargazer+ has ended still sees what they charted */
-  const asked = userId && access?.paymentsOn;
+  const asked = userId && hasArchive(access);
   const res = useResource(asked ? `archive-clears:${userId}:${fromDay}:${toDay}` : null, () => getArchiveClears(userId, fromDay, toDay));
   const clears = res.data ?? NO_CLEARS;
   const nights = useMemo(() => tallyNights(clears.map(c => ({ day: c.day, site: c.site, perfect: c.used <= c.par }))), [clears]);

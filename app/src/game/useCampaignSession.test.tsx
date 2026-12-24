@@ -68,10 +68,10 @@ describe('useCampaignSession', () => {
   it('says a level has to be bought, rather than leaving it loading', async () => {
     const real = levelSource.getLevel;
     const getLevel = vi.spyOn(levelSource, 'getLevel').mockImplementation(async req =>
-      (req.mode === 'campaign' && req.levelNo > 23 ? fail('needs voyage: level is not free', 'locked') : real(req)));
-    const third = CHAPTERS[2];
-    const clears = new Map(Array.from({ length: 23 }, (_, i) => [i + 1, cleared(i + 1)]));
-    const { result } = renderHook(() => useCampaignSession(third, third.from, clears, vi.fn(), vi.fn()));
+      (req.mode === 'campaign' && req.levelNo > 11 ? fail('needs voyage: level is not free', 'locked') : real(req)));
+    const second = CHAPTERS[1];
+    const clears = new Map(Array.from({ length: 11 }, (_, i) => [i + 1, cleared(i + 1)]));
+    const { result } = renderHook(() => useCampaignSession(second, second.from, clears, vi.fn(), vi.fn()));
     await waitFor(() => expect(result.current.level).not.toBeNull());
     expect(result.current.locked).toBe(false);
     act(() => result.current.dispatch({ type: 'go', idx: 1 }));

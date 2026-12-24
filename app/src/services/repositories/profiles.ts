@@ -26,24 +26,25 @@ export function inviteCode(prefix: string): string {
    once, at signup (derived from the email); later renames go through
    setUsername(), so a handle the player picked is never clobbered by a later
    sign-in re-deriving it. */
-export async function ensureProfile(user: User | null | undefined): Promise<void> {
-  if (!user) return;
+export async function ensureProfile(user: Pick<User, 'id' | 'email'> | null | undefined): Promise<Result<null>> {
+  if (!user) return fail('nobody is signed in');
   const { data: existing, error: selErr } = await supabase.from('profiles')
     .select('id').eq('id', user.id).maybeSingle();
-  if (selErr) { logger.error('ensureProfile', selErr); return; }
+  if (selErr) { logger.error('ensureProfile', selErr); return fail(selErr.message); }
   if (existing) {
     const { error } = await supabase.from('profiles').update({ email: user.email }).eq('id', user.id);
     if (error) logger.error('ensureProfile', error);
-    return;
+    return ok(null);   // the row is there, which is what was asked
   }
   const base = defaultUsername(user.email);
   for (let attempt = 0; attempt < 5; attempt++) {
     const username = attempt === 0 ? base : base.slice(0, 11) + '_' + Math.random().toString(36).slice(2, 6);
     const { error } = await supabase.from('profiles')
       .insert({ id: user.id, email: user.email, username, invite_code: inviteCode('CAT') });
-    if (!error) return;
-    if (error.code !== UNIQUE_VIOLATION) { logger.error('ensureProfile', error); return; }
+    if (!error) return ok(null);
+    if (error.code !== UNIQUE_VIOLATION) { logger.error('ensureProfile', error); return fail(error.message); }
   }
+  return fail('no free handle for the profile');
 }
 
 export async function getProfile(userId: string | null): Promise<Result<Profile | null>> {

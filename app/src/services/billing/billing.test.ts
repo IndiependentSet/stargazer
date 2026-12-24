@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { failureOf } from './billingErrors';
 import { createFakeBilling } from './fakeBilling';
 import { fakeOutcome } from './index';
@@ -36,13 +36,16 @@ describe('plansOf', () => {
 
 describe('failureOf', () => {
   it('knows the errors a player needs told apart, by the SDK’s codes', () => {
-    expect([1, 6, 20, 10].map(errorCode => failureOf({ errorCode }))).toEqual(['cancelled', 'alreadyOwned', 'pending', 'failed']);
-    for (const odd of [new Error('x'), null, 'x']) expect(failureOf(odd)).toBe('failed');
+    expect([1, 6, 20, 2].map(errorCode => failureOf({ errorCode }))).toEqual(['cancelled', 'alreadyOwned', 'declined', 'failed']);
+  });
+  it('does not say a payment failed when nobody knows', () => {
+    expect([0, 10].map(errorCode => failureOf({ errorCode }))).toEqual(['unknown', 'unknown']);
+    for (const odd of [new Error('x'), null, 'x']) expect(failureOf(odd)).toBe('unknown');
   });
 });
 
 describe('createRevenueCat', () => {
-  const shops: { user: string; purchase: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }[] = [];
+  const shops: { user: string; purchase: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn>; getOfferings: () => Promise<unknown> }[] = [];
   const configure = vi.fn(({ appUserId }: { apiKey: string; appUserId: string }) => {
     const shop = {
       user: appUserId, close: vi.fn(), purchase: vi.fn(async (): Promise<unknown> => ({})),
@@ -112,8 +115,48 @@ describe('createRevenueCat', () => {
     expect(await createRevenueCat('key', load).loadPlans('u1')).toMatchObject({ ok: false, reason: 'failed' });
   });
 
+  it('calls the same network error a plain failure while the checkout has not opened', async () => {
+    const shop = createRevenueCat('key', load);
+    await shop.loadPlans('u1');
+    const offline = Object.assign(new Error('offline'), { errorCode: 10 });
+    shops[0].purchase.mockRejectedValueOnce(offline);
+    expect(await shop.purchase({ userId: 'u1', planId: 'monthly', email: null })).toMatchObject({ ok: false, reason: 'unknown' });
+    vi.mocked(shops[0].getOfferings).mockRejectedValueOnce(offline);
+    expect(await shop.purchase({ userId: 'u1', planId: 'monthly', email: null })).toMatchObject({ ok: false, reason: 'failed' });
+    expect(shops[0].purchase).toHaveBeenCalledOnce();
+  });
+
   it('answers where the subscription is managed', async () => {
     expect(await createRevenueCat('key', load).manageUrl('u1')).toEqual({ ok: true, data: 'https://manage.example/u1' });
+  });
+});
+
+/* Every source file as text, tests left out. */
+const SOURCES = Object.entries(import.meta.glob<string>('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }))
+  .filter(([file]) => !/\.test\.tsx?$/.test(file));
+const filesWith = (what: RegExp) => SOURCES.filter(([, text]) => what.test(text)).map(([file]) => file);
+
+describe('what a production build carries', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); window.history.replaceState(null, '', '/'); });
+  const billingAt = async (dev: boolean) => {
+    vi.resetModules();
+    vi.stubEnv('DEV', dev);
+    vi.stubEnv('VITE_REVENUECAT_API_KEY', '');
+    window.history.replaceState(null, '', '/?billing=fake');
+    return (await import('./index')).billing;
+  };
+  it('has no fake shop to turn on: only a dev build listens to the address', async () => {
+    expect((await billingAt(true)).available).toBe(true);
+    expect((await billingAt(false)).available).toBe(false);
+  });
+  it('reaches the fake shop from behind that guard only, so the bundler can drop it', () => {
+    expect(filesWith(/from '[^']*fakeBilling'/)).toEqual(['/src/services/billing/index.ts']);
+    const index = SOURCES.find(([file]) => file === '/src/services/billing/index.ts')![1];
+    expect(index).toMatch(/function devFake\(\)[^{]*\{\s*if \(!import\.meta\.env\.DEV\) return null;/);
+  });
+  it('downloads the SDK in a chunk of its own: imported once, lazily, and otherwise for its types', () => {
+    expect(filesWith(/import\(\s*'@revenuecat/)).toEqual(['/src/services/billing/revenueCat.ts']);
+    expect(filesWith(/import (?!type\b)[^;]*from '@revenuecat|import '@revenuecat|export [^;]*from '@revenuecat/)).toEqual([]);
   });
 });
 

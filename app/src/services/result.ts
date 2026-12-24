@@ -13,8 +13,8 @@ export const isLocked = (r: Result<unknown>): boolean => !r.ok && r.reason === '
 export const dataOr = <T>(r: Result<T>, fallback: T): T => (r.ok ? r.data : fallback);
 
 /** A Result that gives up with `fail('timed out')` after `ms`, for reads the UI won't wait on forever. */
-export function withTimeout<T>(p: Promise<Result<T>>, ms: number): Promise<Result<T>> {
+export function withTimeout<T, R extends string = 'locked'>(p: Promise<Result<T, R>>, ms: number): Promise<Result<T, R>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<Result<T>>(resolve => { timer = setTimeout(() => resolve(fail('timed out')), ms); });
+  const late = new Promise<Result<T, R>>(resolve => { timer = setTimeout(() => resolve(fail('timed out')), ms); });
   return Promise.race([p, late]).finally(() => clearTimeout(timer));
 }
