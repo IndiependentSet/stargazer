@@ -1,0 +1,51 @@
+name: billing-reconcile
+# The safety net under the RevenueCat webhook: once a day it has the
+# billing-reconcile function check again the players of notices that never got
+# through and everyone who holds something bought (a refund whose notice was
+# lost would otherwise leave the Voyage open for good). It prints counts only.
+# One-time setup: the SUPABASE_PROJECT_ID and BILLING_RECONCILE_SECRET secrets
+# on the `production` environment; until they are set the job says so and
+# succeeds. See app/supabase/functions/README.md.
+on:
+  schedule:
+    - cron: '20 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: billing-reconcile
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 60
+    steps:
+      - name: Reconcile
+        env:
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          BILLING_RECONCILE_SECRET: ${{ secrets.BILLING_RECONCILE_SECRET }}
+        run: |
+          if [ -z "$SUPABASE_PROJECT_ID" ] || [ -z "$BILLING_RECONCILE_SECRET" ]; then
+            echo "::notice::Purchases not reconciled: set the SUPABASE_PROJECT_ID and BILLING_RECONCILE_SECRET secrets on the 'production' environment. See app/supabase/functions/README.md."
+            exit 0
+          fi
+          url="https://$SUPABASE_PROJECT_ID.supabase.co/functions/v1/billing-reconcile"
+          bad=0
+          # a call takes a bounded batch: ask again while there is more and it is getting somewhere
+          for _ in $(seq 20); do
+            : > answer.json
+            # the secret goes in through stdin, not the command line
+            code="$(printf 'Authorization: Bearer %s' "$BILLING_RECONCILE_SECRET" |
+              curl -sS --max-time 180 -o answer.json -w '%{http_code}' -X POST -H @- "$url")" || true
+            echo "$code $(cat answer.json)"
+            if [ "$code" != 200 ]; then bad=1; fi
+            if jq -e '.rate_limited == true' answer.json > /dev/null 2>&1; then
+              echo "::warning::RevenueCat asked to slow down; the rest waits for the next run."
+            fi
+            jq -e '.more == true and .refreshed > 0' answer.json > /dev/null 2>&1 || break
+          done
+          if [ "$bad" != 0 ]; then
+            echo "::error::Some purchases could not be checked: see the billing-reconcile log in Supabase."
+            exit 1
+          fi
