@@ -12,7 +12,9 @@
 --       runs left today'. A lock per player makes two calls at once wait for
 --       each other, so they cannot both take the last run. The seed decides
 --       the order of the skies, so a player cannot start on one they have
---       already used (22023).
+--       already used (22023). Except for a run still on the clock: asking for
+--       it again answers the same run, for an app that never got the first
+--       reply. It costs no second run and its clock goes on as it was.
 --
 -- rush_runs_today() is in 2026-12-24-1-billing-entitlements.sql, and what a run
 -- or practice is shown, survival_level, in 2026-12-24-2-close-level-reads.sql.
@@ -40,6 +42,10 @@ begin
 
   if public.payments_on() then
     perform pg_advisory_xact_lock(hashtextextended('rush:' || uid, 0));
+    select id into rid from public.survival_runs
+     where user_id = uid and seed = p_seed and status = 'running' and ends_at >= now()
+     order by started_at desc limit 1;
+    if rid is not null then return rid; end if;
     if public.rush_runs_today() >= (select rush_daily_runs from public.billing_settings) then
       raise exception 'no counted runs left today' using errcode = 'P0001';
     end if;
