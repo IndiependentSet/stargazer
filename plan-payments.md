@@ -16,7 +16,7 @@ il merge applica da solo le migrazioni al database di produzione.
 | Modo | Gratis | A pagamento |
 |---|---|---|
 | Tonight | Tutta la notte in corso, streak, classifiche, atlante, telescopio | Notti passate (archivio): Stargazer+ |
-| Voyage | Livelli 1–22 (Luna e Mercurio) | Livelli 23–100: acquisto unico **oppure** Stargazer+ |
+| Voyage | Livelli 1–10 (Luna) | Livelli 11–100: acquisto unico **oppure** Stargazer+ |
 | Meteor Rush | 3 partite al giorno che contano, uguali per tutti | Allenamento illimitato, fuori classifica: Stargazer+ |
 | Star Duel | Tutto, senza limiti | Niente |
 
@@ -27,8 +27,8 @@ Regole fisse:
 - Non si vendono mai punti, Elo, tempo, aiuti o partite Rush che contano.
 - L'archivio non tocca streak, lune, classifiche e statistiche.
 - Disdire non cancella niente. L'accesso resta fino alla fine del periodo pagato; dopo, i progressi restano salvati
-  ma i livelli 23–100 si richiudono, a meno di avere comprato il Voyage.
-- Chi ha superato il livello 22 **al momento dell'accensione** tiene il Voyage per sempre.
+  ma i livelli 11–100 si richiudono, a meno di avere comprato il Voyage.
+- Chi ha superato il livello 10 **al momento dell'accensione** tiene il Voyage per sempre.
 - Durante una partita non compare mai un'offerta.
 
 Fuori da questo lavoro: temi, telescopi, nuove icone, costellazioni della domenica, statistiche avanzate, limite ai duelli,
@@ -47,11 +47,11 @@ app per gli store.
 ## 4. Cosa c'è oggi su main che va sistemato
 
 1. **Le notti passate sono pubbliche**: `daily_levels` è leggibile da chiunque per qualunque giorno.
-2. **Anche i livelli 23–100 sono pubblici**: `pool_levels` è leggibile da chiunque, e `pool_pick` si può chiamare
+2. **Anche i livelli 11–100 sono pubblici**: `pool_levels` è leggibile da chiunque, e `pool_pick` si può chiamare
    direttamente su qualunque pool. Bloccare solo `campaign_level` non basterebbe.
 3. **Trappola**: `survival_level` legge `pool_levels` con i permessi di chi la chiama. Chiudere la tabella senza renderla
    `security definer` rompe Meteor Rush.
-4. **I risultati del Voyage li scrive l'app** (`campaign_clears`). Non possono quindi dire chi è "già oltre il 22":
+4. **I risultati del Voyage li scrive l'app** (`campaign_clears`). Non possono quindi dire chi è "già oltre il 10":
    chiunque potrebbe scriversi un risultato finto. Serve una fotografia unica, fatta all'accensione.
 5. **Anche `site_clears` accetta qualunque giorno**: con l'archivio aperto si potrebbero riempire notti vecchie e salire
    nella classifica di sempre.
@@ -84,9 +84,9 @@ app ──(dopo l'acquisto, o "Restore")──► funzione billing-sync ──�
 
 | File | Contenuto |
 |---|---|
-| `…-billing-entitlements.sql` | `billing_settings` (una riga: `enabled`, `voyage_free_until` = 22, `rush_daily_runs` = 3), `entitlements` (`user_id`, `key` = `plus` o `voyage`, `source`, `expires_at`, `environment`), `billing_events` (ID evento unico). Funzioni `payments_on()`, `has_access(uid, key)`, `my_access()` per l'app, `apply_entitlements(…)` solo per `service_role`, `enable_payments()` solo per admin: scatta la fotografia dei giocatori oltre il 22 e accende, in un'unica transazione |
+| `…-billing-entitlements.sql` | `billing_settings` (una riga: `enabled`, `voyage_free_until` = 10, `rush_daily_runs` = 3), `entitlements` (`user_id`, `key` = `plus` o `voyage`, `source`, `expires_at`, `environment`), `billing_events` (ID evento unico). Funzioni `payments_on()`, `has_access(uid, key)`, `my_access()` per l'app, `apply_entitlements(…)` solo per `service_role`, `enable_payments()` solo per admin: scatta la fotografia dei giocatori oltre il 10 e accende, in un'unica transazione |
 | `…-close-level-reads.sql` | Toglie la lettura diretta di `pool_levels` e di `pool_pick`; `survival_level` diventa `security definer`. Vale anche a pagamenti spenti, perché l'app non legge mai quella tabella |
-| `…-paid-voyage.sql` | `campaign_level` oltre il 22 richiede `voyage` o `plus`; un trigger rifiuta risultati oltre il 22 senza diritto |
+| `…-paid-voyage.sql` | `campaign_level` oltre il 10 richiede `voyage` o `plus`; un trigger rifiuta risultati oltre il 10 senza diritto |
 | `…-archive.sql` | `daily_levels` leggibile solo per oggi e ieri; `archive_days()` (quali notti esistono, per tutti) e `archive_week(day)` (solo `plus`); tabella `archive_clears`, separata; `site_clears` rifiuta i giorni prima di ieri |
 | `…-rush-daily-limit.sql` | `start_survival_run` conta le partite iniziate oggi (UTC), con un lock per giocatore; `rush_runs_today()` |
 
@@ -171,18 +171,18 @@ Controlli SQL nuovi. A pagamenti **spenti**:
 - [ ] Voyage 1–100, Rush e Tonight si comportano come oggi.
 
 A pagamenti **accesi**, un giocatore gratuito:
-- [ ] ottiene i livelli 1–22 e un rifiuto `PT402` sul 23, anche da non registrato;
+- [ ] ottiene i livelli 1–10 e un rifiuto `PT402` sull'11, anche da non registrato;
 - [ ] non legge `pool_levels`, `pool_pick` né una notte più vecchia di ieri;
 - [ ] apre 3 partite Rush e non la quarta, anche con due richieste insieme;
 - [ ] non può scrivere in `entitlements`, chiamare `apply_entitlements` o accendere i pagamenti;
-- [ ] non può registrare un livello oltre il 22 né una notte passata.
+- [ ] non può registrare un livello oltre il 10 né una notte passata.
 
 A pagamenti accesi, chi ha pagato:
 - [ ] `plus` apre archivio e Voyage; `voyage` apre solo il Voyage;
 - [ ] `plus` scaduto non apre più niente; `voyage` resta;
 - [ ] anche con `plus` le partite Rush che contano restano 3;
 - [ ] un risultato d'archivio non cambia streak, classifiche o statistiche;
-- [ ] la fotografia dà il Voyage a chi era oltre il 22, e non a chi scrive un risultato dopo.
+- [ ] la fotografia dà il Voyage a chi era oltre il 10, e non a chi scrive un risultato dopo.
 
 Funzioni server:
 - [ ] firma errata o mancante: 401 e nessuna scrittura;
@@ -227,8 +227,17 @@ Se non dici altro, vale la colonna "Proposta".
 | D1 | Chi è il venditore ufficiale: tu (Web Billing) o Stripe (Managed Payments)? | Costruire con Web Billing e decidere con il commercialista prima della fase 5. Va verificato se Managed Payments è disponibile per te e quanto costa |
 | D2 | Meteor Rush senza accesso, a pagamenti accesi | Chiedere l'accesso, come già fa Voyage. Altrimenti uscire dall'account aggira il limite |
 | D3 | Una partita Rush abbandonata conta tra le 3? | Sì, altrimenti si ricomincia finché non va bene |
-| D4 | Dopo la disdetta, i livelli 23–100 già fatti si possono rigiocare? | No, ma stelle e progressi restano |
+| D4 | Dopo la disdetta, i livelli 11–100 già fatti si possono rigiocare? | No, ma stelle e progressi restano |
 | D5 | Quando accendere | Dopo un lancio gratuito, quando ci sono abbastanza giocatori abituali |
+| D6 | Quanti livelli del Voyage sono gratuiti, e la classifica? | **Deciso:** 10, tutta la Luna. La classifica resta su tutti i 100 livelli: chi compra può salire più in alto (300 stelle contro 30), ma le stelle vanno guadagnate giocando |
+
+### Regole aggiunte dopo le revisioni
+
+- **Rinnovo:** l'abbonamento vale ancora 24 ore dopo la scadenza, così chi paga non resta fuori mentre arriva la conferma.
+- **Allenamento di Meteor Rush:** usa cieli di notti passate, mai quelli delle partite che contano. Altrimenti chi paga potrebbe impararli prima.
+- **Rimborsi:** un controllo giornaliero rilegge gli acquisti da RevenueCat, perché il Voyage non scade e un avviso perso lo lascerebbe aperto.
+- **Spegnere i pagamenti** non toglie l'archivio a chi ha già Stargazer+.
+- **Prima di accendere** l'app nuova deve essere già online: quella di oggi chiede il primo livello di Rush prima di iniziare la partita, e verrebbe rifiutata.
 
 ## 11. Da verificare durante il lavoro
 

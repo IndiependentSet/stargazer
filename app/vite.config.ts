@@ -22,7 +22,8 @@ export default defineConfig({
     /* the game's week now reaches 40 junctions; with the clock frozen (as the determinism tests do) a generated week takes several seconds */
     testTimeout: 90_000,
     css: { modules: { classNameStrategy: 'non-scoped' } },
-    include: ['src/**/*.test.{ts,tsx,js}'],
+    /* the edge functions' shared code is plain TypeScript, tested here too (supabase/functions/README.md) */
+    include: ['src/**/*.test.{ts,tsx,js}', 'supabase/functions/_shared/**/*.test.ts'],
     env: { VITE_SUPABASE_URL: 'https://example.supabase.co', VITE_SUPABASE_ANON_KEY: 'test-key' },
   },
 });
