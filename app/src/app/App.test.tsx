@@ -11,6 +11,11 @@ vi.mock('../services/supabase/client', () => ({
       signOut: () => Promise.resolve(),
     },
     /* the reads a signed-out player makes: today's published week and generation config (neither saved here) */
+    /* a server without the payments migrations: payments are off */
+    rpc: (fn: string) => {
+      if (fn !== 'my_access') throw new Error('signed-out play must only ask what it may open');
+      return Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'not in the schema cache' } });
+    },
     from: (table: string) => {
       if (table === 'daily_levels') {
         const published = { select: () => published, eq: () => published, order: () => Promise.resolve({ data: [], error: null }) };

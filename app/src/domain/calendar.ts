@@ -7,6 +7,9 @@ export function dayStartUtc(day: number): number {
   return DAY_EPOCH + day * MS_PER_DAY;
 }
 
+/** How long until the next midnight UTC, when the day changes for everyone. */
+export const msToNextDay = (now: number): number => MS_PER_DAY - (now % MS_PER_DAY);
+
 /** The puzzle day for a moment in time (never earlier than day 1). */
 export function dayNumber(now: number = Date.now()): number {
   return Math.max(1, Math.floor((now - DAY_EPOCH) / MS_PER_DAY));
