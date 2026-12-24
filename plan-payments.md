@@ -229,6 +229,15 @@ Se non dici altro, vale la colonna "Proposta".
 | D3 | Una partita Rush abbandonata conta tra le 3? | Sì, altrimenti si ricomincia finché non va bene |
 | D4 | Dopo la disdetta, i livelli 23–100 già fatti si possono rigiocare? | No, ma stelle e progressi restano |
 | D5 | Quando accendere | Dopo un lancio gratuito, quando ci sono abbastanza giocatori abituali |
+| D6 | **Aperta.** Chi compra i livelli 23–100 può arrivare a 300 stelle nella classifica del Voyage, chi non paga si ferma a 66 | Da decidere prima di accendere: accettarlo, oppure far contare in classifica solo i livelli 1–22 |
+
+### Regole aggiunte dopo le revisioni
+
+- **Rinnovo:** l'abbonamento vale ancora 24 ore dopo la scadenza, così chi paga non resta fuori mentre arriva la conferma.
+- **Allenamento di Meteor Rush:** usa cieli di notti passate, mai quelli delle partite che contano. Altrimenti chi paga potrebbe impararli prima.
+- **Rimborsi:** un controllo giornaliero rilegge gli acquisti da RevenueCat, perché il Voyage non scade e un avviso perso lo lascerebbe aperto.
+- **Spegnere i pagamenti** non toglie l'archivio a chi ha già Stargazer+.
+- **Prima di accendere** l'app nuova deve essere già online: quella di oggi chiede il primo livello di Rush prima di iniziare la partita, e verrebbe rifiutata.
 
 ## 11. Da verificare durante il lavoro
 
