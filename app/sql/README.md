@@ -45,10 +45,10 @@ dashboard any more.
    new migration.
 
 Access control is GRANTs plus `security definer` functions, and row level
-security on the tables where a player owns rows (`site_clears`,
-`campaign_clears`, `sky_names`, …). The oldest ones (`profiles`,
-`friendships`, `squads`) still have none. Every migration that adds a table or
-function should say who may do what with it.
+security on the tables where a player owns rows (`profiles`, `site_clears`,
+`campaign_clears`, `sky_names`, …). `friendships`, `squads` and
+`squad_members` still have none. Every migration that adds a table or function
+should say who may do what with it.
 
 ## A local Supabase
 
