@@ -44,9 +44,11 @@ dashboard any more.
    checksum and refuses to run if an applied one has changed. Put the fix in a
    new migration.
 
-RLS is off project-wide. Access control is GRANTs plus `security definer`
-functions, and every migration that adds a table or function should say who
-may do what with it.
+Access control is GRANTs plus `security definer` functions, and row level
+security on the tables where a player owns rows (`site_clears`,
+`campaign_clears`, `sky_names`, …). The oldest ones (`profiles`,
+`friendships`, `squads`) still have none. Every migration that adds a table or
+function should say who may do what with it.
 
 ## A local Supabase
 
