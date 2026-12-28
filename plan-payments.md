@@ -46,7 +46,7 @@ app per gli store.
 
 ## 4. Cosa c'è oggi su main che va sistemato
 
-1. **Le notti passate sono pubbliche**: `daily_levels` è leggibile da chiunque per qualunque giorno.
+1. **Le notti passate sono pubbliche**: `daily_levels` è leggibile da chiunque per ogni giorno già iniziato (quelli futuri no).
 2. **Anche i livelli 11–100 sono pubblici**: `pool_levels` è leggibile da chiunque, e `pool_pick` si può chiamare
    direttamente su qualunque pool. Bloccare solo `campaign_level` non basterebbe.
 3. **Trappola**: `survival_level` legge `pool_levels` con i permessi di chi la chiama. Chiudere la tabella senza renderla

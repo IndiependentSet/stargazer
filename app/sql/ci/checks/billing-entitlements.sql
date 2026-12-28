@@ -1,4 +1,4 @@
--- CI check for 2026-12-24-1-billing-entitlements.sql: payments start off, only
+-- CI check for 2026-12-29-1-billing-entitlements.sql: payments start off, only
 -- an admin turns them on, the early players' Voyage is given once, who holds
 -- what follows dates and environments, and no player reads or writes any of it.
 -- Rolled back at the end, so it leaves nothing.

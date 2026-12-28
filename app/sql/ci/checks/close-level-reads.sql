@@ -1,4 +1,4 @@
--- CI check for 2026-12-24-2-close-level-reads.sql: no player reads a pool's
+-- CI check for 2026-12-29-2-close-level-reads.sql: no player reads a pool's
 -- levels directly, by pool_pick or in the drawings of its curve, while every
 -- way the game asks for a level goes on working. Payments are off throughout.
 -- Rolled back at the end, so it leaves nothing.

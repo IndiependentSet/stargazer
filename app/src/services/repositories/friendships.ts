@@ -29,10 +29,11 @@ export async function getFriendships(userId: string | null): Promise<Result<Frie
   });
 }
 
+/** Asking somebody already asked, or already a friend, changes nothing. */
 export async function requestFriend(selfId: string, otherId: string): Promise<Result<null>> {
   const { error } = await supabase.from('friendships')
     .upsert({ requester_id: selfId, addressee_id: otherId, status: 'pending' },
-      { onConflict: 'requester_id,addressee_id' });
+      { onConflict: 'requester_id,addressee_id', ignoreDuplicates: true });
   return toResult('requestFriend', null, error);
 }
 

@@ -16,8 +16,8 @@
 --       it again answers the same run, for an app that never got the first
 --       reply. It costs no second run and its clock goes on as it was.
 --
--- rush_runs_today() is in 2026-12-24-1-billing-entitlements.sql, and what a run
--- or practice is shown, survival_level, in 2026-12-24-2-close-level-reads.sql.
+-- rush_runs_today() is in 2026-12-29-1-billing-entitlements.sql, and what a run
+-- or practice is shown, survival_level, in 2026-12-29-2-close-level-reads.sql.
 
 create or replace function public.start_survival_run(p_seed text)
 returns uuid
