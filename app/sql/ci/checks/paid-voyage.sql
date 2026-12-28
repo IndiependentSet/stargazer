@@ -1,4 +1,4 @@
--- CI check for 2026-12-24-3-paid-voyage.sql: with payments off the whole Voyage
+-- CI check for 2026-12-29-3-paid-voyage.sql: with payments off the whole Voyage
 -- is open; with payments on, past level 10 it takes the Voyage or Stargazer+,
 -- to read a level and to save a clear. Rolled back at the end, so it leaves nothing.
 begin;

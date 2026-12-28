@@ -1,5 +1,5 @@
--- CI check for 2026-12-24-5-rush-daily-limit.sql, and for what survival_level
--- (2026-12-24-2-close-level-reads.sql) shows with payments on: with payments on, three
+-- CI check for 2026-12-29-5-rush-daily-limit.sql, and for what survival_level
+-- (2026-12-29-2-close-level-reads.sql) shows with payments on: with payments on, three
 -- counted Meteor Rush runs a UTC day for everyone, and levels only for a run on
 -- the clock or with Stargazer+, whose practice plays past nights and never the
 -- survival pool; with payments off, no limit. Two calls at once
