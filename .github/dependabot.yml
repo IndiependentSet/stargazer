@@ -1,0 +1,23 @@
+# Weekly update PRs, minor and patch versions together; security fixes come as soon as they exist (once "Dependabot
+# security updates" is on in the repository's settings). The cooldown leaves a new release a week to be found out.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /app
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  # also moves the commit hashes the workflows pin their actions to
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

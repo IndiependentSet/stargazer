@@ -16,7 +16,14 @@ concurrency:
   group: migrate-production
   cancel-in-progress: false
 jobs:
+  # the same replay the PR had, on what main actually became
+  test:
+    uses: ./.github/workflows/migrations-test.yml
   migrate:
+    needs: test
+    # a manual run could pick another branch; production only ever gets main
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -24,7 +31,9 @@ jobs:
       PGSSLMODE: require
       PGCONNECT_TIMEOUT: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check the database secret is set
         run: |
           if [ -z "$DATABASE_URL" ]; then

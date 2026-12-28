@@ -97,6 +97,12 @@ npm run test:watch
 Tests never touch a server: the level source is swapped for the fixed mock maps
 (`src/test/setup.ts`).
 
+On every PR and on `main`, GitHub runs two workflows: `ci` (lint, types, build,
+tests, migration replay; its `check` job is green only when all of them are)
+and `security` (`npm audit`, registry signatures, secrets in the history,
+CodeQL, and linters over the workflows and shell scripts), which also runs
+weekly. Dependabot opens the update PRs.
+
 ## Database
 
 Every schema change is a migration in [`sql/`](sql/README.md); merging one to
