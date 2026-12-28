@@ -1,5 +1,5 @@
 /** What the consultants can point at on a level (SURVEY / ESTIMATE / INSIDER). Pure. */
-import { coveredEdges } from './cover';
+import { coveredEdges, twinOf } from './cover';
 import { maxMatching } from './matching';
 import type { Level } from './types';
 
@@ -20,12 +20,16 @@ export function hintMatching(lv: Pick<Level, 'edges'>): number[] {
   return m;
 }
 /** Stargazer's Count: a largest set of still-dark lines (no lit star at either end) that share no star, as indices
-    into `lv.edges`. Each needs a different star still to light, so its size is a lower bound on the stars left.
+    into `lv.edges`. Each needs a different star still to light, so its size is a lower bound on the stars left. Twins
+    light together, so a pair counts as one star here: two lines it would light at once are never both marked.
     (`hintMatching` above stays greedy: generation's `matchingBound` and CATASTROPHE INC.'s ESTIMATE use it.) */
-export function hintDarkMatching(lv: Pick<Level, 'nodes' | 'edges'>, placed: Iterable<number>): number[] {
+export function hintDarkMatching(lv: Pick<Level, 'nodes' | 'edges' | 'twist'>, placed: Iterable<number>): number[] {
   const lit = coveredEdges(lv, placed);
   const dark = lv.edges.map((_, i) => i).filter(i => !lit.has(i));
-  return maxMatching(lv.nodes.length, dark.map(i => lv.edges[i])).map(j => dark[j]);
+  return maxMatching(lv.nodes.length, dark.map(i => {
+    const [u, v] = lv.edges[i];
+    return [Math.min(u, twinOf(lv, u) ?? u), Math.min(v, twinOf(lv, v) ?? v)] as const;
+  })).map(j => dark[j]);
 }
 export function hintReveal(lv: Level, placed: Set<number>): number | null {
   return lv.sol.find(v => !placed.has(v)) ?? null;

@@ -136,3 +136,26 @@ describe('Count on the board', () => {
     expect(marks()).toHaveLength(0);
   });
 });
+
+describe('Deep Sky twists on the board', () => {
+  /* star 2 bright */
+  const twisted: Level = { ...path, k: 1, twist: { bright: [2] } };
+  it('rings a bright star, lit or not', () => {
+    const { rerender } = render(<SkyBoard level={twisted} placed={[]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
+    expect(document.querySelector('[data-bright="2"]')).not.toBeNull();
+    expect(target(2).getAttribute('aria-label')).toBe('Bright star 3');
+    rerender(<SkyBoard level={twisted} placed={[2]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
+    expect(document.querySelector('[data-bright="2"]')).not.toBeNull();
+  });
+  it('rings twins by pair, joins them with an arc, and says who the twin is', () => {
+    const twin: Level = { ...path, twist: { bright: [], twins: [[0, 2]] } };
+    render(<SkyBoard level={twin} placed={[0, 2]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
+    expect(document.querySelectorAll('[data-twin="0"]')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-twins="0"]')).toHaveLength(1);
+    expect(target(0).getAttribute('aria-label')).toBe('Twin star 1, twin of star 3');
+  });
+  it('draws a plain sky as before', () => {
+    render(<SkyBoard level={path} placed={[]} sweep={false} ring={null} focus={null} onTapStar={() => {}} box={BIG} />);
+    expect(document.querySelector('[data-bright], [data-twin], [data-twins]')).toBeNull();
+  });
+});

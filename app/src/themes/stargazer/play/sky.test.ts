@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Level, SiteResult } from '../../../domain/types';
 import { skyLayout } from './warp';
-import { CORE_R, HALO_R, SKY_STEP, activeScope, countMessage, darkLabel, SCOPES, scopeForKey, skyEntries, skyMessage, skyOf, skyPoints, skyProgress, starfield } from './sky';
+import { CORE_R, HALO_R, SKY_STEP, activeScope, countMessage, darkLabel, SCOPES, scopeForKey, skyEntries, skyMessage, skyOf, skyPoints, skyProgress, starfield, twistRules } from './sky';
 
 /* a path of three stars, 0 - 1 - 2: par is the middle one */
 const path: Level = {
@@ -141,6 +141,17 @@ describe('countMessage', () => {
     expect(countMessage(5, 0, 1)).toBe('1 marked line is still dark: this sky needs at least 1 star. Par may need more.');
     expect(countMessage(5, 2, 1)).toBe('1 marked line is still dark: you need at least 1 more star. Par may need more.');
     expect(countMessage(5, 4, 1)).toBe('1 marked line is still dark: at least 1 more star — all that par has left.');
+  });
+});
+
+describe('twisted skies', () => {
+  it('says a sky\'s rules before anything is lit, then counts cost', () => {
+    const t = { ...path, k: 2, twist: { bright: [2] } };
+    expect(skyMessage(t, [], null, null, '')).toBe('A bright star counts 2 towards par.');
+    expect(skyMessage(t, [1, 2], null, null, '')).toBe('The whole figure shows. Par is 2. Can you dim one and still show it all?');
+    const strict = { ...path, twist: { bright: [], twins: [[0, 2]] as [number, number][], noUndo: true } };
+    expect(skyMessage(strict, [], null, null, '')).toBe('Twins wear the same ring: light one and both shine, for the cost of one. No take-backs: a lit star stays lit.');
+    expect(twistRules({ bright: [] })).toBe('Tap a star to light it. Every line it touches will glow.');
   });
 });
 

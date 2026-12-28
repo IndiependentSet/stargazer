@@ -1,4 +1,4 @@
-import { coveredEdges, isCleared } from '../../domain/cover';
+import { coverCost, coveredEdges, isCleared, litWith, starCost } from '../../domain/cover';
 import { keepBest, scoreRun } from '../../domain/scoring';
 import { SITE_COUNT } from '../../domain/sites';
 import type { Hint, HintTier, Level, SiteResult } from '../../domain/types';
@@ -45,6 +45,8 @@ export type GameAction =
   | { type: 'notice'; msg: string };
 
 export const REFUSED_MSG = 'PAYROLL SAYS NO — RECALL SOMEONE';
+/** a lit star was tapped under no take-backs */
+export const FIXED_MSG = 'THAT ONE STAYS';
 
 export const initialGameState = (count: number = SITE_COUNT): GameState => ({
   idx: 0, placed: [], results: Array(count).fill(null),
@@ -57,9 +59,15 @@ function tap(s: GameState, lv: Level, node: number): GameState {
   const seq = nextSeq(s);
   const at = s.placed.indexOf(node);
 
+  /* no take-backs: a lit star stays */
+  if (at >= 0 && lv.twist?.noUndo) return { ...s, msg: FIXED_MSG, focus: node, event: { seq, kind: 'refused' } };
+
+  /* a twin star is lit and dimmed with its twin */
+  const nodes = litWith(lv, node);
+
   /* tapping a cat sends it home */
   if (at >= 0) {
-    const placed = s.placed.filter((_, i) => i !== at);
+    const placed = s.placed.filter(v => !nodes.includes(v));
     return {
       ...s, placed, msg: '', focus: node,
       hint: s.hint && s.hint.kind === 'reveal' ? null : s.hint,
@@ -67,19 +75,20 @@ function tap(s: GameState, lv: Level, node: number): GameState {
     };
   }
   if (isCleared(lv, s.placed)) return s;
-  if (s.placed.length >= lv.k + OVER_PAR_ALLOWANCE) {
+  /* the budget is a cost: a bright star counts 2, a pair of twins 1 (for a plain level, cost is the count) */
+  if (coverCost(lv, s.placed) + starCost(lv, node) > lv.k + OVER_PAR_ALLOWANCE) {
     return { ...s, msg: REFUSED_MSG, focus: node, event: { seq, kind: 'refused' } };
   }
 
   const before = coveredEdges(lv, s.placed).size;
-  const placed = [...s.placed, node];
+  const placed = [...s.placed, ...nodes];
   const gained = coveredEdges(lv, placed).size - before;
   const base = { ...s, placed, focus: node, hint: null, msg: '' };
 
   if (!isCleared(lv, placed)) {
     return { ...base, event: { seq, kind: 'hired', node, count: placed.length, gained } };
   }
-  const run = scoreRun(lv, placed.length);
+  const run = scoreRun(lv, coverCost(lv, placed));
   const prev = s.results[s.idx];
   const results = s.results.slice();
   results[s.idx] = keepBest(prev, run);

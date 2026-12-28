@@ -1,4 +1,6 @@
-.card { background: var(--sg-card); border-radius: var(--sg-r-card); overflow: hidden; display: flex; flex-direction: column; }
+/* `flex: none`: in a column (a `Scroll` panel above all) a card keeps its rows' height instead of shrinking and clipping
+   them under `overflow: hidden`, which left the panel nothing to scroll */
+.card { background: var(--sg-card); border-radius: var(--sg-r-card); overflow: hidden; display: flex; flex-direction: column; flex: none; }
 .row {
   position: relative; display: flex; align-items: center; gap: 12px; padding: 13px 16px; border: 0; background: transparent;
   color: var(--sg-text); cursor: pointer; font: inherit; text-align: left;

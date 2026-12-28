@@ -174,3 +174,40 @@ describe('restore', () => {
     expect(gameReducer(s0, { type: 'restore', results: [null, null, null] })).toBe(s0);
   });
 });
+
+describe('Deep Sky twists', () => {
+  /* the path 0-1-2-3 again, with star 2 bright: {1, 3} costs 2 and {1, 2} costs 3, so par is 2 */
+  const twisted: Level = { ...lv, k: 2, sol: [1, 3], twist: { bright: [2] } };
+  const tw = (s: GameState, node: number, level: Level = twisted) => gameReducer(s, { type: 'tap', node, lv: level });
+
+  it('lights and dims twins together, for the cost of one', () => {
+    /* the path 0-1-2-3 with 0 and 2 twins: that pair lights every line */
+    const twin: Level = { ...lv, k: 1, sol: [0, 2], twist: { bright: [], twins: [[0, 2]] } };
+    const lit = gameReducer(initialGameState(1), { type: 'tap', node: 2, lv: twin });
+    expect([...lit.placed].sort()).toEqual([0, 2]);
+    expect(lit.event).toMatchObject({ kind: 'cleared', run: { status: 'perfect', used: 1 } });
+    expect(gameReducer(lit, { type: 'tap', node: 0, lv: twin }).placed).toEqual([]);
+  });
+
+  it('scores a clear by cost: a bright star counts 2', () => {
+    expect(tw(tw(initialGameState(), 1), 3).event).toMatchObject({ kind: 'cleared', run: { status: 'perfect', used: 2 } });
+    expect(tw(tw(initialGameState(), 1), 2).event).toMatchObject({ kind: 'cleared', run: { status: 'over', used: 3 } });
+  });
+
+  it('refuses a star whose cost would go past the allowance over par', () => {
+    const apart: Level = {
+      nodes: Array.from({ length: 6 }, (_, c) => ({ c, r: 0 })),
+      edges: [[0, 1], [2, 3], [4, 5]], adj: [[1], [0], [3], [2], [5], [4]], k: 2, sol: [0, 2, 4], stars: 1,
+      twist: { bright: [3] },
+    };
+    const s = tw(tw(initialGameState(), 0, apart), 2, apart);
+    expect(tw(s, 3, apart).event).toMatchObject({ kind: 'refused' });   // 2 + 2 > 2 + 1
+  });
+
+  it('allows no take-backs, though Dim all starts over', () => {
+    const strict: Level = { ...lv, twist: { bright: [], noUndo: true } };
+    const s = tw(initialGameState(), 0, strict);
+    expect(tw(s, 0, strict)).toMatchObject({ placed: [0], event: { kind: 'refused' } });
+    expect(gameReducer(s, { type: 'reset' }).placed).toEqual([]);
+  });
+});

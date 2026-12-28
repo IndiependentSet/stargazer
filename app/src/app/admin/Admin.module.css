@@ -47,3 +47,6 @@
   .back { margin-left: auto; }
   .who { display: none; }
 }
+
+/* the open playground's one line in place of the nav */
+.openNote { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--sg-text-soft); }
