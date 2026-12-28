@@ -1,14 +1,15 @@
 name: publish-daily
-# Generates the day's seven levels and stores them in public.daily_levels, so
-# every player plays the same week (app/tools/publish-daily.ts). Runs at 00:00
-# GMT, when a puzzle day starts; a second run a quarter of an hour later is a
-# safety net (scheduled runs can start late or be dropped), and does nothing if
-# the first one finished. One-time setup: the SUPABASE_URL and
-# SUPABASE_SERVICE_ROLE_KEY secrets on the `production` environment.
+# Generates tomorrow's seven levels (and today's, if they are missing) and stores them in public.daily_levels, so
+# every player plays the same week (app/tools/publish-daily.ts). A puzzle day starts at 00:00 GMT, and GitHub starts
+# scheduled runs up to hours late or drops them, so a night is published the afternoon before, with later runs as a
+# safety net: they do nothing when the levels are there. An admin can still change a night until it is published.
+# One-time setup: the SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY secrets on the `production` environment.
 on:
   schedule:
-    - cron: '0 0 * * *'
-    - cron: '15 0 * * *'
+    - cron: '23 12 * * *'
+    - cron: '23 15 * * *'
+    - cron: '23 18 * * *'
+    - cron: '7 0 * * *'
   # right after a migration lands, so a deploy that adds a table or function never leaves the game without its levels
   workflow_run: # zizmor: ignore[dangerous-triggers] migrate only ever runs on main, and nothing of its run is used
     workflows: [migrate]
@@ -16,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       day:
-        description: 'Puzzle day number (empty = today, GMT)'
+        description: 'Puzzle day number (empty = today and tomorrow, GMT)'
         required: false
 permissions:
   contents: read
