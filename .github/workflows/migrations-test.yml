@@ -1,0 +1,55 @@
+name: migrations-test
+# Every migration in app/sql/ replays, in order, onto a throwaway Postgres
+# shaped like Supabase (app/sql/ci/supabase-stub.sql); then the checks in
+# app/sql/ci/checks/ run against the result. Production is never touched here.
+# Called by ci.yml on every PR, and by migrate.yml before it touches production.
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  replay:
+    name: throwaway DB
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the next step compares with main
+      # migrate.sh refuses an applied file that changed, but only production knows what was applied: say it on the PR
+      - name: Migrations already on main are untouched
+        if: github.event_name == 'pull_request'
+        run: |
+          changed="$(git diff --no-renames --diff-filter=a --name-only origin/main...HEAD -- ':(top,glob)app/sql/*.sql')"
+          if [ -n "$changed" ]; then
+            echo "::error::Already on main, so it can't be edited, renamed or removed. Put the change in a new migration: ${changed//$'\n'/ }"
+            exit 1
+          fi
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Load the Supabase stand-in
+        run: psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f sql/ci/supabase-stub.sql
+      - name: Replay every migration
+        run: tools/migrate.sh
+      - name: A second run has nothing to do
+        run: |
+          pending="$(tools/migrate.sh --check-only)"
+          if [ -n "$pending" ]; then echo "::error::still pending after a full run: $pending"; exit 1; fi
+      - name: The production baseline names real files
+        run: tools/migrate.sh --baseline sql/BASELINE --check-only
+      - name: Checks
+        run: for f in sql/ci/checks/*.sql; do echo "$f"; psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
