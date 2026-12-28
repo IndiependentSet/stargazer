@@ -8,10 +8,12 @@
     "strict": true,
     "allowJs": false,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
     "types": ["vite/client", "vitest/globals"]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts", "supabase/functions/_shared"],
+  "exclude": ["supabase/functions/_shared/deno.ts"]
 }

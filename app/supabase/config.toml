@@ -54,3 +54,17 @@ enable_confirmations = false
 # Logs analytics would take a port of its own (54327 by default, taken by another stack); the app doesn't use it.
 [analytics]
 enabled = false
+
+# The billing functions (supabase/functions/README.md); .github/workflows/deploy-functions.yml publishes them with these settings.
+# RevenueCat has no Supabase session: the function checks its Authorization value and signature itself.
+[functions.revenuecat-webhook]
+verify_jwt = false
+
+# The function asks Supabase Auth whose session it is, and refuses without one. The gateway's own check adds nothing to
+# that, and only knows the old shared-secret tokens: it would turn everyone away if the project signs with newer keys.
+[functions.billing-sync]
+verify_jwt = false
+
+# Called by .github/workflows/billing-reconcile.yml, with a secret of its own that the function checks.
+[functions.billing-reconcile]
+verify_jwt = false
