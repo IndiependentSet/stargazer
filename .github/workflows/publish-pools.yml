@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       modes:
-        description: 'campaign, survival, or both (empty = both)'
+        description: 'Which pools to publish'
         required: false
         type: choice
-        default: ''
-        options: ['', campaign, survival]
+        default: both
+        options: [both, campaign, survival]
 permissions:
   contents: read
 concurrency:
@@ -24,18 +24,21 @@ jobs:
     defaults:
       run:
         working-directory: app
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      # only the steps that need the keys get them: npm ci runs other people's install scripts
       - name: Check the secrets are set
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::error::Set the SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY secrets on the 'production' environment."
@@ -43,5 +46,8 @@ jobs:
           fi
       - name: Publish the pools
         env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           MODES: ${{ inputs.modes }}
-        run: npm run pools:publish -- $MODES
+        run: |
+          if [ "$MODES" = both ]; then npm run pools:publish; else npm run pools:publish -- "$MODES"; fi
