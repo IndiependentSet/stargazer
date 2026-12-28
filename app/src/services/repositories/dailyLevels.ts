@@ -6,7 +6,7 @@ import { supabase } from '../supabase/client';
 import { isMissingTable, toResult } from '../supabase/guard';
 
 /* The published daily week (app/sql/2026-10-21-daily-levels.sql). A scheduled job writes the seven levels of a
-   puzzle day at 00:00 GMT; players only read. */
+   puzzle day the day before; players only read, and only once the day has started (00:00 GMT). */
 
 interface Row { idx: number; level: unknown }
 
