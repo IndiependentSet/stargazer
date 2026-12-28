@@ -27,6 +27,7 @@
     "local:login": "tools/db-local.sh login"
   },
   "dependencies": {
+    "@revenuecat/purchases-js": "1.84.2",
     "@supabase/supabase-js": "^2.115.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"

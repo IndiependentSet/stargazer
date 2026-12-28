@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { Result } from '../services/result';
+import { isLocked, type Result } from '../services/result';
 
 export interface Resource<T> {
   data: T | undefined;
   error: string | null;
+  /** the error is the server saying this has to be bought first */
+  locked: boolean;
   /** true until the first answer for the current key arrives */
   loading: boolean;
   /** fetch again (after a write) */
@@ -30,6 +32,7 @@ export function useResource<T>(key: string | null, load: () => Promise<Result<T>
   return {
     data: current && current.ok ? current.data : undefined,
     error: current && !current.ok ? current.error : null,
+    locked: current !== null && isLocked(current),
     loading: fullKey !== null && current === null,
     reload: () => setTick(t => t + 1),
   };

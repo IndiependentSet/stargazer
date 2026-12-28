@@ -9,14 +9,21 @@ import { gameReducer, initialGameState, type GameState } from './state/gameReduc
 
 const CAMPAIGN_FEATURES: PlayFeatures = { hints: true, invoice: false, share: false };
 
+export interface CampaignSession extends PlaySession {
+  /** the open level has to be bought first: the server refused it. Not to be shown as an error, nor as "still loading" */
+  locked: boolean;
+}
+
 /* A campaign chapter as a game session: its levels are the board's "sites". A
    level the player has not unlocked is held back as `null`, which is all the
    game screen needs to refuse it. A clear goes to the in-memory record at once
    and to the server through `saveClear`; the score card shows how that went. */
 export function useCampaignSession(
   chapter: Chapter, startLevelNo: number, clears: CampaignClears, record: RecordClear, saveClear: SaveClear,
-): PlaySession {
-  const loaded = useChapterLevels(chapter);
+  /** the whole voyage is open to the player: levels refused before it was are asked for again */
+  voyageOpen = false,
+): CampaignSession {
+  const { levels: loaded, locked } = useChapterLevels(chapter, undefined, voyageOpen);
   const unlocked = unlockedUpTo(clears);
   const levels = useMemo(() => loaded.map((lv, i) => (chapter.from + i <= unlocked ? lv : null)), [loaded, unlocked, chapter.from]);
   const set = useMemo(() => chapterSet(chapter), [chapter]);
@@ -45,7 +52,7 @@ export function useCampaignSession(
   }, [state.event, state.idx, chapter.from, record]);
 
   return {
-    day: chapter.index + 1, levels, level: levels[state.idx], state, dispatch,
+    day: chapter.index + 1, levels, level: levels[state.idx], locked: locked[state.idx] ?? false, state, dispatch,
     set, features: CAMPAIGN_FEATURES, save,
     view: { expanded, dim, toggleExpanded, toggleDim },
   };
