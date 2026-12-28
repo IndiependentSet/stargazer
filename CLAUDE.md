@@ -494,10 +494,10 @@ what the owner must set up. The code ships **switched off** (*Payments* under La
     Moon) and the rest takes `voyage` (bought once) or `plus` (Stargazer+); past nights and Meteor Rush practice take `plus`;
     counted Rush runs are three a day for everyone. **Never sell points, rating, time, hints or counted runs, and never show an
     offer during play.** The first `enable_payments()` gives the Voyage for good to whoever is past the free levels.
-    - **The server decides** (`app/sql/2026-12-24-1…5-*.sql`, checks `billing-entitlements`, `close-level-reads`, `paid-voyage`,
+    - **The server decides** (`app/sql/2026-12-29-1…5-*.sql`, checks `billing-entitlements`, `close-level-reads`, `paid-voyage`,
       `archive`, `rush-daily-limit`): `open_entitlements(uid)` is the one place that says which rows count (24 hours' grace on
       RevenueCat's, sandbox only for admins). A refusal that buying lifts is error code `PT402`; the Rush limit is not one.
-      `pool_levels` is closed to clients and `daily_levels` answers only today and yesterday once payments are on; a new
+      `pool_levels` is closed to clients and `daily_levels` answers only today and yesterday once payments are on (never a night to come); a new
       reader of either must be `security definer` and apply the gates. Hand-drawn figures live in `level_pool_drawings`.
     - **Edge Functions** (`app/supabase/functions/`, README there; deployed by `deploy-functions.yml`): `revenuecat-webhook`,
       `billing-sync` (the player's own refresh) and `billing-reconcile` (daily, `billing-reconcile.yml`). All three only prompt
