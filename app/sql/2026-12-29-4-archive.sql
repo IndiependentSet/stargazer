@@ -2,13 +2,15 @@
 -- see app/sql/README.md). Safe to run twice.
 --
 -- Why: with payments on, the nights gone by are an archive that Stargazer+
--- opens. Tonight stays free and complete. With payments off daily_levels and
+-- opens. Tonight stays free and complete, and a night to come is nobody's to
+-- read (2026-12-28-publish-nights-early.sql, whose rule this replaces). With payments off daily_levels and
 -- site_clears behave as before, and the archive is shut to all but those who
 -- hold Stargazer+ already.
 --
 --   daily_levels          with payments on, read directly only from yesterday
 --                         on: yesterday because a page opened before midnight
---                         is still playing it. Admins read every night; the
+--                         is still playing it. Never past today, payments on
+--                         or off. Admins read every night up to today; the
 --                         daily job is the service role, which RLS skips.
 --   archive_days()        the past nights that can be opened (all seven skies
 --                         published, up to yesterday), newest first. For
@@ -37,9 +39,12 @@
 
 drop policy if exists daily_levels_read on public.daily_levels;
 create policy daily_levels_read on public.daily_levels for select to anon, authenticated using (
-  (select not public.payments_on())
-  or day >= (select public.current_puzzle_day() - 1)
-  or (select public.is_admin())
+  day <= (select public.current_puzzle_day())
+  and (
+    (select not public.payments_on())
+    or day >= (select public.current_puzzle_day() - 1)
+    or (select public.is_admin())
+  )
 );
 
 -- ============================================================

@@ -25,7 +25,7 @@ export function useSquads(userId: string, scope: BoardScope, open: Squad | null)
   return {
     mine: mine.data ?? [],
     create: name => createSquad(userId, name).then(refresh),
-    join: code => joinSquadByCode(userId, code).then(refresh),
+    join: code => joinSquadByCode(code).then(refresh),
     leave: squadId => leaveSquad(userId, squadId).then(() => mine.reload()),
     members, board,
   };

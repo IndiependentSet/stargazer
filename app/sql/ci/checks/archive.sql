@@ -1,7 +1,7 @@
--- CI check for 2026-12-24-4-archive.sql: with payments on, nights before
+-- CI check for 2026-12-29-4-archive.sql: with payments on, nights before
 -- yesterday are read and played only with Stargazer+, what is played there
 -- counts nowhere else, and old nights can no longer be recorded; with payments
--- off, all as before. Rolled back at the end, so it leaves nothing.
+-- off, all as before; and tomorrow's night is never readable. Rolled back at the end, so it leaves nothing.
 begin;
 
 create or replace function public.act_as(p_uid uuid) returns void
@@ -53,11 +53,12 @@ declare
   before jsonb;
   got jsonb;
 begin
-  -- payments off: every night is readable, any night can be recorded, the archive is shut
+  -- payments off: every night that has started is readable, any night can be recorded, the archive is shut
   foreach r in array array['anon', 'authenticated'] loop
     execute format('set local role %I', r);
     perform public.act_as(case r when 'anon' then null else free end);
-    if (select count(*) from public.daily_levels) <> 34 then raise exception 'payments off: % reads % levels', r, (select count(*) from public.daily_levels); end if;
+    if exists (select 1 from public.daily_levels where day > today) then raise exception 'payments off: % reads tomorrow''s night', r; end if;
+    if (select count(*) from public.daily_levels) <> 27 then raise exception 'payments off: % reads % levels', r, (select count(*) from public.daily_levels); end if;
     perform public.must_refuse(format('select public.archive_week(%s)', today - 10), '0A000');
     reset role;
   end loop;
@@ -68,7 +69,7 @@ begin
 
   perform public.act_as(boss);
   perform public.enable_payments();
-  if (select count(*) from public.daily_levels) <> 34 then raise exception 'an admin lost the old nights'; end if;
+  if (select count(*) from public.daily_levels) <> 27 then raise exception 'an admin lost the old nights, or reads tomorrow''s'; end if;
   reset role;
   set local role service_role;
   if (select count(*) from public.daily_levels) <> 34 then raise exception 'the daily job lost the old nights'; end if;
@@ -81,6 +82,7 @@ begin
     execute format('set local role %I', r);
     perform public.act_as(case r when 'anon' then null else sub end);
     if exists (select 1 from public.daily_levels where day < today - 1) then raise exception '% reads an old night directly', r; end if;
+    if exists (select 1 from public.daily_levels where day > today) then raise exception 'payments on: % reads tomorrow''s night', r; end if;
     if (select count(*) from public.daily_levels where day in (today - 1, today)) <> 14 then raise exception '% cannot read tonight and last night', r; end if;
     if array(select public.archive_days()) <> array[today - 1, today - 10] then raise exception 'archive_days: %', array(select public.archive_days()); end if;
     reset role;

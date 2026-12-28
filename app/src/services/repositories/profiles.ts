@@ -8,8 +8,7 @@ import { supabase } from '../supabase/client';
 import { toResult, UNIQUE_VIOLATION } from '../supabase/guard';
 
 /* Columns safe to read for OTHER users — email is never selected for anyone
-   but self via the auth session, so column discipline here is what keeps it
-   private with RLS off. */
+   but self via the auth session: the column grants on `profiles` refuse it. */
 export const PUBLIC_COLS = 'id, username, invite_code, avatar';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

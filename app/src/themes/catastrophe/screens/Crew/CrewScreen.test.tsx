@@ -152,7 +152,7 @@ describe('Squads', () => {
     await userEvent.type(screen.getByPlaceholderText('SITE-4M9X'), 'site-0000');
     await userEvent.click(screen.getByRole('button', { name: 'CLOCK ON TO SQUAD' }));
     expect(await screen.findByText('NO SQUAD WITH THAT CODE.')).toBeInTheDocument();
-    expect(repo.joinSquadByCode).toHaveBeenCalledWith('me', 'SITE-0000');
+    expect(repo.joinSquadByCode).toHaveBeenCalledWith('SITE-0000');
   });
 
   it('leaves a squad and returns to the list', async () => {
