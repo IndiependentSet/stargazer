@@ -29,7 +29,7 @@ vi.mock('../supabase/client', () => ({
 vi.mock('../logger', () => ({ logger: { error: vi.fn() } }));
 
 const { setUsername, searchPlayers, searchFilter } = await import('./profiles');
-const { getFriendships } = await import('./friendships');
+const { getFriendships, requestFriend } = await import('./friendships');
 const { getBoardFor } = await import('./leaderboards');
 const { createSquad, joinSquadByCode } = await import('./squads');
 const { isAdmin } = await import('./admin');
@@ -90,6 +90,13 @@ describe('friendships', () => {
     expect(r.data.incoming.map(f => f.person.username)).toEqual(['bob']);
     expect(r.data.outgoing.map(f => f.person.id)).toEqual(['c']);   // unknown profile falls back to { id }
   });
+  it('asks without overwriting a friendship that is already there', async () => {
+    expect(await requestFriend('me', 'you')).toEqual({ ok: true, data: null });
+    expect(calls).toEqual([{ table: 'friendships', method: 'upsert', args: [
+      { requester_id: 'me', addressee_id: 'you', status: 'pending' },
+      { onConflict: 'requester_id,addressee_id', ignoreDuplicates: true },
+    ] }]);
+  });
   it('surfaces a failed query as an error Result', async () => {
     responses.friendships = { error: { message: 'boom' } };
     expect(await getFriendships('me')).toEqual({ ok: false, error: 'boom' });
@@ -112,11 +119,17 @@ describe('leaderboards', () => {
 describe('squads', () => {
   it('validates names and codes locally', async () => {
     expect(await createSquad('u', ' x ')).toEqual({ ok: false, error: 'GIVE THE SQUAD A NAME.' });
-    expect(await joinSquadByCode('u', '  ')).toEqual({ ok: false, error: 'ENTER AN INVITE CODE.' });
+    expect(await joinSquadByCode('  ')).toEqual({ ok: false, error: 'ENTER AN INVITE CODE.' });
   });
   it('reports an unknown invite code', async () => {
-    responses.squads = { data: null };
-    expect(await joinSquadByCode('u', 'site-0000')).toEqual({ ok: false, error: 'NO SQUAD WITH THAT CODE.' });
+    responses['rpc:join_squad'] = { data: null };
+    expect(await joinSquadByCode('site-0000')).toEqual({ ok: false, error: 'NO SQUAD WITH THAT CODE.' });
+  });
+  it('joins through the server, which alone can read a squad by its code', async () => {
+    const squad = { id: 7, name: 'Owls', invite_code: 'SITE-7K2P', created_by: 'boss' };
+    responses['rpc:join_squad'] = { data: squad };
+    expect(await joinSquadByCode(' site-7k2p ')).toEqual({ ok: true, data: squad });
+    expect(calls).toEqual([{ table: 'rpc', method: 'join_squad', args: [{ p_code: 'SITE-7K2P' }] }]);
   });
 });
 

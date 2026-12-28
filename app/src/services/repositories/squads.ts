@@ -42,16 +42,13 @@ export async function createSquad(userId: string, name: string): Promise<Result<
   return ok(squad);
 }
 
-export async function joinSquadByCode(userId: string, code: string): Promise<Result<Squad>> {
+/** Through the server (app/sql/2026-12-26-friends-squads-own-rows.sql): a squad can't be read before the player is in it. */
+export async function joinSquadByCode(code: string): Promise<Result<Squad>> {
   const c = (code || '').trim().toUpperCase();
   if (!c) return fail('ENTER AN INVITE CODE.');
-  const { data: squad, error: findErr } = await supabase.from('squads').select('*').eq('invite_code', c).maybeSingle();
-  if (findErr) { logger.error('joinSquadByCode', findErr); return fail(findErr.message); }
-  if (!squad) return fail('NO SQUAD WITH THAT CODE.');
-  const { error } = await supabase.from('squad_members')
-    .upsert({ squad_id: squad.id, user_id: userId, role: 'member' }, { onConflict: 'squad_id,user_id' });
-  if (error) return fail(error.message);
-  return ok(squad as Squad);
+  const { data, error } = await supabase.rpc('join_squad', { p_code: c });
+  if (error) { logger.error('joinSquadByCode', error); return fail(error.message); }
+  return data ? ok(data as Squad) : fail('NO SQUAD WITH THAT CODE.');
 }
 
 export async function leaveSquad(userId: string, squadId: string): Promise<Result<null>> {
