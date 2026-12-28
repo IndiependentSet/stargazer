@@ -32,7 +32,7 @@ need() {
 # Refuse to start if one of our ports is taken, and say by what, instead of letting the CLI fail half-way.
 check_ports() {
   # our own stack already holds them: running `up` again is fine
-  docker ps --format '{{.Names}}' | grep -qx supabase_db_stargazer && return 0
+  docker ps --format '{{.Names}}' | grep -x supabase_db_stargazer >/dev/null && return 0
   local busy=""
   for p in 55320 55321 55322 55323 55324 5180; do
     if lsof -nP -iTCP:"$p" -sTCP:LISTEN >/dev/null 2>&1; then busy="$busy $p"; fi
@@ -72,9 +72,9 @@ case "${1:-up}" in
     write_env
     echo "ready: npm run local:seed for test players and level pools, then npm run dev"
     ;;
-  seed) npx --yes tsx tools/local.ts seed ;;
-  pools) shift; npx --yes tsx tools/local.ts pools "$@" ;;
-  login) npx --yes tsx tools/local.ts login "${2:-alice}" ;;
+  seed) npx tsx tools/local.ts seed ;;
+  pools) shift; npx tsx tools/local.ts pools "$@" ;;
+  login) npx tsx tools/local.ts login "${2:-alice}" ;;
   dev)
     "$0" up
     "$0" seed
