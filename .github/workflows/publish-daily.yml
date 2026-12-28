@@ -10,7 +10,7 @@ on:
     - cron: '0 0 * * *'
     - cron: '15 0 * * *'
   # right after a migration lands, so a deploy that adds a table or function never leaves the game without its levels
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] migrate only ever runs on main, and nothing of its run is used
     workflows: [migrate]
     types: [completed]
   workflow_dispatch:
@@ -33,18 +33,21 @@ jobs:
     defaults:
       run:
         working-directory: app
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      # only the steps that need the keys get them: npm ci runs other people's install scripts
       - name: Check the secrets are set
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::error::Set the SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY secrets on the 'production' environment."
@@ -52,6 +55,8 @@ jobs:
           fi
       - name: Publish the day
         env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           DAY: ${{ inputs.day }}
         run: |
           if [ -n "$DAY" ]; then npm run daily:publish -- --day "$DAY"; else npm run daily:publish; fi
