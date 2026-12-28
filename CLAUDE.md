@@ -773,7 +773,12 @@ npm run lint       # oxlint
   migrations. `db:admin -- <username>` makes a player an admin.
 - Lint is `oxlint` (`.oxlintrc.json`), not ESLint — don't add ESLint config.
 - `npm run check` = lint + `tsc --noEmit` + Vitest + build. It must be green
-  before any change is considered done. Tests live beside the code
+  before any change is considered done. CI (`.github/workflows/ci.yml`) runs the same steps as separate jobs plus the
+  migration replay (`migrations-test.yml`, which `migrate.yml` also waits for); `check` is its one summary job. `security.yml`
+  runs `npm audit` (high and up fail), registry signatures, gitleaks (`.gitleaksignore` for known harmless finds), CodeQL,
+  actionlint, zizmor and shellcheck, on PRs, `main` and weekly. In a workflow: pin every action to a commit hash with its
+  version in a comment (Dependabot moves them), give secrets only to the steps that use them, and run tools from the lockfile
+  (`tsx` is a dev dependency), never an unpinned `npx --yes`. Tests live beside the code
   (`*.test.ts[x]`) or in `src/__tests__/`.
 - The puzzle generator (`domain/generation/`) is deterministic per day via a seed
   derived from `Date.UTC` epoch + day offset — the same puzzle set must be
