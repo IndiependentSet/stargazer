@@ -1,58 +1,70 @@
 name: ci
+# Does the change work? Lint, types, build, tests and a full replay of the migrations, on every PR and on main.
+# Is it safe? is security.yml.
 on:
   pull_request:
   push:
     branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  # a new push to a PR replaces the run it makes pointless; every commit on main keeps its own
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  check:
+  static:
+    name: lint, types, build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
-      - run: npm run check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
         env:
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_ANON_KEY: ci-placeholder
-  # Every migration in app/sql/ replays, in order, onto a throwaway Postgres
-  # shaped like Supabase (app/sql/ci/supabase-stub.sql); then the checks in
-  # app/sql/ci/checks/ run against the result. Production is never touched here.
-  migrations:
-    name: migrations (throwaway DB)
+  test:
+    name: tests
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
-      - name: Install psql
-        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
-      - name: Load the Supabase stand-in
-        run: psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f sql/ci/supabase-stub.sql
-      - name: Replay every migration
-        run: tools/migrate.sh
-      - name: A second run has nothing to do
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test
+  migrations:
+    uses: ./.github/workflows/migrations-test.yml
+  # The one check to require in branch protection: green only when everything above is.
+  check:
+    if: always()
+    needs: [static, test, migrations]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Everything passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          pending="$(tools/migrate.sh --check-only)"
-          if [ -n "$pending" ]; then echo "::error::still pending after a full run: $pending"; exit 1; fi
-      - name: The production baseline names real files
-        run: tools/migrate.sh --baseline sql/BASELINE --check-only
-      - name: Checks
-        run: for f in sql/ci/checks/*.sql; do echo "$f"; psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
