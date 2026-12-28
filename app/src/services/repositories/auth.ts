@@ -9,8 +9,19 @@ export async function sendMagicLink(email: string): Promise<Result<null>> {
   return toResult('sendMagicLink', null, error);
 }
 
-export async function signInWithOAuth(provider: OAuthProvider): Promise<Result<null>> {
-  const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: APP_BASE_URL } });
+/** Where a sign-in that leaves the page comes back to. `extra` goes in the address only when the build was told its own
+    (VITE_APP_BASE_URL): Supabase takes any address on the project's Site URL, but one on another host has to match the
+    redirect list whole, query included, or the player is sent to the Site URL instead. */
+export function returnUrl(base: string, configured: boolean, extra: Record<string, string> = {}): string {
+  if (!configured || !Object.keys(extra).length) return base;
+  const url = new URL(base);
+  for (const [k, v] of Object.entries(extra)) url.searchParams.set(k, v);
+  return url.href;
+}
+
+export async function signInWithOAuth(provider: OAuthProvider, returnTo?: Record<string, string>): Promise<Result<null>> {
+  const redirectTo = returnUrl(APP_BASE_URL, !!import.meta.env.VITE_APP_BASE_URL, returnTo);
+  const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
   return toResult('signInWithOAuth', null, error);
 }
 

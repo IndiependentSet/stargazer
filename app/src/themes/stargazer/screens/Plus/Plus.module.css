@@ -1,0 +1,88 @@
+.page { gap: 12px; }
+.title { margin: 0; font-family: var(--sg-font-heading); font-weight: 400; font-size: 36px; line-height: 1.05; color: var(--sg-cream); outline: none; }
+.blurb { margin: 0; font-size: 15px; line-height: 1.5; color: var(--sg-text-soft); text-wrap: pretty; }
+.fine { margin: 0; text-align: center; font-size: 13px; line-height: 1.4; color: var(--sg-text-soft); text-wrap: balance; }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; }
+
+/* ---- what it opens ---- */
+.pitch { display: flex; flex-direction: column; gap: 10px; }
+.features { list-style: none; margin: 4px 0 0; padding: 16px; background: var(--sg-card); border-radius: var(--sg-r-card); display: flex; flex-direction: column; gap: 14px; }
+.features li { display: flex; align-items: center; gap: 12px; }
+.check { flex: none; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--sg-mint) 16%, transparent); color: var(--sg-mint); }
+.featureText { display: flex; flex-direction: column; gap: 1px; font-size: 15px; text-align: left; }
+.featureText b { font-weight: 800; }
+.featureText span { font-size: 13px; font-weight: 600; color: var(--sg-text-soft); }
+
+/* ---- the plans ---- */
+.buy { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: auto; }
+.plans { position: relative; border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.plan {
+  position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--sg-r-card); cursor: pointer;
+  background: var(--sg-card); box-shadow: inset 0 0 0 2px var(--sg-divider);
+}
+.plan:hover { background: var(--sg-card-hover); }
+.planOn { box-shadow: inset 0 0 0 2px var(--sg-gold); }
+.plan:has(:focus-visible) { outline: 2px solid var(--sg-cream); outline-offset: 2px; }
+.dot { flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--sg-text-faint); }
+.planOn .dot { border: 6px solid var(--sg-gold); }
+.planText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.planText b { font-size: 16px; font-weight: 800; }
+.planText span { font-size: 13px; font-weight: 600; color: var(--sg-text-soft); }
+.save { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--sg-mint); color: var(--sg-on-mint); font-size: 12px; font-weight: 800; }
+.foot { display: flex; flex-direction: column; gap: 10px; }
+.legal { display: flex; justify-content: center; gap: 20px; font-size: 13px; }
+.legal a { color: var(--sg-text-soft); }
+.help { color: var(--sg-cream); font-weight: 700; }
+
+/* ---- the voyage on its own ---- */
+.ahead { width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.aheadSky { flex: 1 1 0; min-height: 0; width: 100%; overflow: visible; }
+.aheadWorlds { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.aheadWorld { width: 34px; height: 34px; border-radius: 50%; }
+.aheadWorld:first-child { width: 52px; height: 52px; }
+.arrived { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+
+/* ---- after paying ---- */
+.after { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; overflow-y: auto; }
+.after .features { align-self: stretch; }
+.after .buy { margin-top: 8px; }
+.stars, .starsBusy { display: flex; align-items: center; gap: 10px; }
+.starsBusy > * { animation: glimmer 1.6s ease-in-out infinite; }
+.starsBusy > :nth-child(2) { animation-delay: .25s; }
+.starsBusy > :nth-child(3) { animation-delay: .5s; }
+@keyframes glimmer { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .starsBusy > * { animation: none; } }
+
+/* ---- Edit profile: the subscription ---- */
+.member { background: var(--sg-card); border-radius: var(--sg-r-card); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.member p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--sg-text-soft); }
+.memberActions { display: flex; flex-wrap: wrap; gap: 6px; }
+.member .error { color: var(--sg-mars); }
+.badge { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--sg-gold) 16%, transparent); color: var(--sg-gold); font-size: 12px; font-weight: 800; white-space: nowrap; }
+
+/* ---- Night charted: the way to the archive ---- */
+.missed { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 16px; border-radius: var(--sg-r-card); background: var(--sg-card); }
+.missedText { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
+.missedText span { font-size: 13px; color: var(--sg-text-soft); }
+.missedClose { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--sg-text-soft); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.missedClose:hover { background: rgba(255, 255, 255, .08); }
+
+@media (max-height: 760px) {
+  .page { gap: 8px; }
+  .title { font-size: 28px; }
+  .features { padding: 12px 14px; gap: 9px; }
+  .pitch, .buy, .foot { gap: 8px; }
+  .plan { padding: 9px 14px; }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 1023px) {
+  .buy { margin-top: 0; gap: 6px; }
+  .plans { gap: 6px; }
+  .plan { padding: 6px 14px; }
+  .foot { flex-flow: row wrap; align-items: center; justify-content: center; gap: 0 20px; }
+  .foot > button { flex: 1 1 0; }
+  .foot > p { flex: 1 0 100%; }
+  .after { gap: 8px; }
+  .after .buy { margin-top: 0; }
+  .after .features { flex-direction: row; flex-wrap: wrap; justify-content: center; margin: 0; }
+  .arrived { align-items: flex-start; text-align: left; }
+}

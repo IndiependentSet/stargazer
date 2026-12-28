@@ -33,3 +33,25 @@
 }
 .fill .letter { line-height: 14px; }
 .fill .grid svg { width: var(--moon); height: var(--moon); max-width: none; }
+
+/* ---- with the archive: months to turn back through, and nights to open ---- */
+.months { display: flex; align-items: center; gap: 2px; margin: -6px 0 -6px -8px; }
+.step {
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--sg-text); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.step:hover:not(:disabled) { background: rgba(255, 255, 255, .08); }
+.step:disabled { opacity: .25; cursor: default; }
+.earlier { transform: scaleX(-1); }
+.head:has(.months) { align-items: center; }
+.night {
+  position: relative; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: var(--sg-r-inner);
+  display: flex; align-items: center; justify-content: center;
+}
+.night:hover { background: rgba(255, 255, 255, .08); }
+.lock, .again { position: absolute; left: calc(50% + var(--moon, 28px) * .22); bottom: 0; border-radius: 50%; }
+.lock { width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; background: var(--sg-card); color: var(--sg-mars); }
+.again { width: 7px; height: 7px; background: var(--sg-mint); box-shadow: 0 0 0 2px var(--sg-card); }
+.wide .lock, .wide .again { --moon: 56px; bottom: 4px; }
+.hint { margin: 0; font-size: 12px; font-weight: 700; color: var(--sg-text-soft); }
+.wide .hint { font-size: 14px; }

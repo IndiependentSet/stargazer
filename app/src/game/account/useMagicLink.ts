@@ -14,9 +14,9 @@ export function useMagicLink() {
     if (r.ok) setPhase('sent'); else { setPhase('idle'); setError(r.error); }
   }, []);
 
-  const oauth = useCallback(async (provider: OAuthProvider) => {
+  const oauth = useCallback(async (provider: OAuthProvider, returnTo?: Record<string, string>) => {
     setError('');
-    const r = await signInWithOAuth(provider);
+    const r = await signInWithOAuth(provider, returnTo);
     if (!r.ok) setError(r.error);
   }, []);
 

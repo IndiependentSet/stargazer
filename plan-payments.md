@@ -1,6 +1,6 @@
 # Piano: pagamenti in Stargazer con RevenueCat
 
-Stato: **approvato, in lavorazione** (2026-12-24, basata su `main` a `fd0e57e`). Niente di questo è ancora nel gioco.
+Stato: **costruito e spento, da provare con un account RevenueCat vero** (2026-12-24, basata su `main` a `fd0e57e`). Niente di questo è ancora nel gioco.
 Percorsi relativi ad `app/` salvo dove indicato. Le schermate di riferimento sono nella demo "Demo acquisti Stargazer".
 
 ## 1. Obiettivo
@@ -238,6 +238,16 @@ Se non dici altro, vale la colonna "Proposta".
 - **Rimborsi:** un controllo giornaliero rilegge gli acquisti da RevenueCat, perché il Voyage non scade e un avviso perso lo lascerebbe aperto.
 - **Spegnere i pagamenti** non toglie l'archivio a chi ha già Stargazer+.
 - **Prima di accendere** l'app nuova deve essere già online: quella di oggi chiede il primo livello di Rush prima di iniziare la partita, e verrebbe rifiutata.
+
+### I passi per accendere, in ordine
+
+1. Le quattro PR sono unite e online, e le funzioni server sono configurate (`app/supabase/functions/README.md`).
+2. In RevenueCat, l'offerta corrente ha mensile, annuale e Voyage (`lifetime`, o un pacchetto di nome `voyage`).
+3. Un acquisto di prova, un rinnovo, una disdetta e un rimborso in sandbox, con un account admin che non ha mai pagato davvero.
+4. In Supabase il "Site URL" è l'indirizzo di produzione: altrimenti chi accede con Google da un'offerta non ci torna.
+5. Decidere se pubblicare le notti più vecchie (`publish-daily.ts --day N`): l'archivio offre solo quelle salvate.
+6. Impostare le pagine di termini, privacy e aiuto (`app/.env.example`).
+7. `select public.enable_payments();` dall'editor SQL di Supabase.
 
 ## 11. Da verificare durante il lavoro
 
