@@ -12,13 +12,14 @@ dashboard any more.
   It stops at the first failure: the failed file is rolled back and nothing
   after it runs. Fix it in a follow-up PR and the next merge picks up where it
   stopped.
-- **On every PR**, the `migrations` job in `.github/workflows/ci.yml` replays
+- **On every PR**, the `migrations` job (`.github/workflows/migrations-test.yml`) replays
   every migration from the first onto a throwaway Postgres
   (`ci/supabase-stub.sql` stands in for what Supabase provides and for the
   original schema the first files built on), runs the tool a second time to
-  show it has nothing left to do, then runs the checks in `ci/checks/`.
-- **On merge to `main`**, `.github/workflows/migrate.yml` applies whatever is
-  new to production. It also runs on demand: Actions → migrate → Run workflow.
+  show it has nothing left to do, then runs the checks in `ci/checks/`. It also
+  fails if the PR edits, renames or removes a migration that is already on `main`.
+- **On merge to `main`**, `.github/workflows/migrate.yml` runs that same
+  replay again and, only if it passes, applies whatever is new to production. It also runs on demand: Actions → migrate → Run workflow.
 - `BASELINE` lists the migrations that were run by hand in the SQL editor
   before any of this existed. Production records them as applied without
   running them again (some, like the nickname → username merge, can't safely
