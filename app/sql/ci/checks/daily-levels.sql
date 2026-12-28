@@ -41,10 +41,11 @@ begin
   end;
   reset role;
 
-  -- anyone reads it; nobody else writes or deletes it
+  -- anyone reads today's; nobody else writes or deletes it (a day to come is in publish-nights-early.sql)
+  insert into public.daily_levels (day, idx, level) values (public.current_puzzle_day(), 0, lv) on conflict do nothing;
   set local role anon;
-  select count(*) into n from public.daily_levels where day = 9001;
-  if n <> 1 then raise exception 'anon sees % rows of day 9001', n; end if;
+  select count(*) into n from public.daily_levels where day = public.current_puzzle_day() and idx = 0;
+  if n <> 1 then raise exception 'anon sees % rows of today''s first sky', n; end if;
   begin
     insert into public.daily_levels (day, idx, level) values (9001, 3, lv);
     raise exception 'anon wrote a daily level';
