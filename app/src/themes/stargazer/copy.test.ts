@@ -35,7 +35,7 @@ describe('names and sharing', () => {
   it('shares a star per sky', () => {
     const par = { status: 'perfect' } as SiteResult;
     const over = { status: 'over' } as SiteResult;
-    expect(nightShareText(412, [par, over, null])).toBe('Stargazer No. 412 · 1/3 at par\n★☆·');
+    expect(nightShareText(412, [par, over, null])).toBe('Asterlit No. 412 · 1/3 at par\n★☆·');
   });
   it('gives each chapter a world, and keeps out-of-range ones on the last', () => {
     expect(planetOf(3).name).toBe('Mars');

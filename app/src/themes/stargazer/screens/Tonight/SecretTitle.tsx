@@ -1,3 +1,4 @@
+import { GAME_NAME } from '../../../../domain/brand';
 import { cx } from '../../kit/cx';
 import { SECRET_SHOW_FROM, SECRET_TAPS, useSecretTaps } from './useSecretTaps';
 import styles from './Tonight.module.css';
@@ -10,7 +11,7 @@ export function SecretTitle({ onSecret, wide }: { onSecret: () => void; wide: bo
   return (
     <span className={styles.secret}>
       {count > 0 && <span key={pulse} className={styles.ripple} aria-hidden="true" />}
-      <button className={cx(wide ? styles.brandWide : styles.brand, armed && styles.armed)} onClick={tap}>Stargazer</button>
+      <button className={cx(wide ? styles.brandWide : styles.brand, armed && styles.armed)} onClick={tap}>{GAME_NAME}</button>
       {count >= SECRET_SHOW_FROM && <span className={cx(styles.tapCount, armed && styles.tapCountArmed)} aria-hidden="true">{count}</span>}
     </span>
   );
