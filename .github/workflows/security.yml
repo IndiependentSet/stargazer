@@ -10,9 +10,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: security-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# No concurrency group: GitHub can start two runs for one commit (a reopened PR, a push to its base), and a cancelled
+# twin leaves a red check on a good PR.
 jobs:
   dependencies:
     name: dependencies

@@ -7,10 +7,8 @@ on:
     branches: [main]
 permissions:
   contents: read
-concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  # a new push to a PR replaces the run it makes pointless; every commit on main keeps its own
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# No concurrency group: GitHub can start two runs for one commit (a reopened PR, a push to its base), and a cancelled
+# twin leaves a red check on a good PR.
 jobs:
   static:
     name: lint, types, build
