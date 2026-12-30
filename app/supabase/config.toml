@@ -51,6 +51,18 @@ enable_signup = true
 enable_signup = true
 enable_confirmations = false
 
+# The sign-in email, in Stargazer's look. Production doesn't read this file: paste the template into the
+# dashboard when it changes (../README.md, "Sign-in emails in production"). Supabase sends "confirmation" to an
+# address it has never seen and "magic_link" to one it has; to a player both are the same email.
+# Paths are relative to app/. Colours are copied from themes/stargazer/tokens.css: mail can't read CSS variables.
+[auth.email.template.magic_link]
+subject = "Your Stargazer sign-in link"
+content_path = "./supabase/templates/sign-in.html"
+
+[auth.email.template.confirmation]
+subject = "Your Stargazer sign-in link"
+content_path = "./supabase/templates/sign-in.html"
+
 # Logs analytics would take a port of its own (54327 by default, taken by another stack); the app doesn't use it.
 [analytics]
 enabled = false
