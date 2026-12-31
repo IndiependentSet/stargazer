@@ -49,6 +49,11 @@ History (see `git log --oneline`):
    "Back to Stargazer" pill. Design details with nothing behind them yet (sky
    themes/telescopes to unlock, the 88 real constellations on Sundays, a Rush
    time bonus) were deliberately left out: the rules and data are the game's own.
+8. The game was renamed **Asterlit** (the name players read; *Stargazer* clashed with existing games). Name only: the
+   look, copy and rules are Stargazer's. The one source is `app/src/domain/brand.ts` `GAME_NAME`; `brand.test.ts` keeps
+   the `.html` titles and the web manifest in step. Code, folders (`themes/stargazer/`), the repo, the local Supabase
+   stack and the service worker's cache prefix still say Stargazer, and so does the rest of this file; that is fine.
+   In copy, "stargazer" stays as the word for a *player* ("fellow stargazers"), never for the game.
 
 `README.md` and `chats/chat1.md` describe the *original* BLACKOUT brief, not
 the current theme — read them for the underlying puzzle rules (par/K, hint
@@ -686,7 +691,7 @@ old prototype), the `cc-*` CSS keyframe prefix, the `CatCoverGame`
 name in old commits are all leftovers from earlier pivots (BLACKOUT, then
 CAT COVER). The repo itself was `blackout` until it was renamed `stargazer`
 (old URLs redirect; the local Supabase stack is `stargazer` too). Don't be misled by them —
-the shipped app is now Stargazer. Shared code (`domain/`, `game/`,
+the shipped app is now Asterlit (Stargazer in the code). Shared code (`domain/`, `game/`,
 `services/`) still speaks CATASTROPHE INC. (sites, pads, hire/recall, cats);
 that is fine — rename only if asked. In `themes/stargazer/` use Stargazer's
 words: skies, stars (lit/dim), lines (lit/dark), par, nights, the atlas,

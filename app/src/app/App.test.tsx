@@ -138,7 +138,7 @@ describe('Stargazer, the default look, signed out', () => {
   it('flies through the wormhole after seven quick taps on the title, lands on the cats, and comes back', async () => {
     sessionStorage.setItem('cc-howto-seen', '1');
     render(<App />);
-    const title = screen.getByRole('button', { name: 'Stargazer' });
+    const title = screen.getByRole('button', { name: 'Asterlit' });
     for (let i = 0; i < 7; i++) await userEvent.click(title);
     const film = await screen.findByRole('dialog', { name: 'Wormhole transit' });
     expect(window.location.search).toBe('');             // not there yet
@@ -154,15 +154,15 @@ describe('Stargazer, the default look, signed out', () => {
     expect(await screen.findByText(/DAILY SHIFT #/)).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Wormhole transit' })).toBeNull();
     expect(window.location.search).toBe('?skin=catastrophe');
-    await userEvent.click(screen.getByRole('button', { name: /Back to Stargazer/ }));
-    expect(screen.getByRole('button', { name: 'Stargazer' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Back to Asterlit/ }));
+    expect(screen.getByRole('button', { name: 'Asterlit' })).toBeInTheDocument();
     expect(window.location.search).toBe('');
   });
 
   it('leaves the transit at once on Escape', async () => {
     sessionStorage.setItem('cc-howto-seen', '1');
     render(<App />);
-    const title = screen.getByRole('button', { name: 'Stargazer' });
+    const title = screen.getByRole('button', { name: 'Asterlit' });
     for (let i = 0; i < 7; i++) await userEvent.click(title);
     await screen.findByRole('dialog', { name: 'Wormhole transit' });
     await userEvent.keyboard('{Escape}');

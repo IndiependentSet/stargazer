@@ -1,3 +1,4 @@
+import { GAME_NAME } from '../../domain/brand';
 import { STARS } from './art';
 import { Easing, MOTION, tween } from './motion';
 import { CUES, type Branch } from './timeline';
@@ -12,7 +13,7 @@ interface Props {
   onChoose: (branch: Branch) => void;
 }
 
-/* The Stargazer-7 console: a viewport on Neptune and a card with two buttons. Both are real buttons until one is
+/* The Asterlit-7 console: a viewport on Neptune and a card with two buttons. Both are real buttons until one is
    pressed; either way the Wormhole drive ends up engaged. */
 export function Cockpit({ T, branch, decided, onChoose }: Props) {
   const { Boarding: b, WrongButton: wb, Wormhole: wh } = CUES;
@@ -44,7 +45,7 @@ export function Cockpit({ T, branch, decided, onChoose }: Props) {
       </div>
       <div className={styles.panel} style={{ boxShadow: `inset 0 0 0 ${pressed ? 2 : 1}px ${pressed ? `rgba(242, 167, 116, ${0.3 + alarm * 0.5})` : 'rgba(255, 255, 255, .06)'}` }}>
         <div className={styles.eyebrow} style={{ color: warn ? 'var(--sg-mars)' : 'var(--sg-mint)' }}>{autoOn ? 'Autopilot · rerouted' : pressed ? 'Warning · course lost' : 'Ship’s console'}</div>
-        <div className={styles.title}>{autoOn ? 'That’s not Neptune.' : pressed ? 'Uh oh.' : 'Stargazer-7'}</div>
+        <div className={styles.title}>{autoOn ? 'That’s not Neptune.' : pressed ? 'Uh oh.' : `${GAME_NAME}-7`}</div>
         <div className={styles.readouts}>
           <div><span>Course</span><span style={{ color: warn ? 'var(--sg-mars)' : 'var(--sg-text)' }}>{autoOn ? 'Purrxima b' : pressed ? '¿¿¿' : 'Neptune'}</span></div>
           <div><span>Autopilot</span><span style={{ color: 'var(--sg-text)' }}>{autoOn ? 'Overridden' : pressed ? 'Offline' : 'Ready'}</span></div>

@@ -1,3 +1,4 @@
+import { GAME_NAME } from '../../domain/brand';
 import { ADMIN_GROUPS, ADMIN_PAGES, type AdminPageId } from '../../domain/adminPages';
 import { useAuth } from '../../services/auth/authContext';
 import { cx } from '../../themes/stargazer/kit/cx';
@@ -11,7 +12,7 @@ export function AdminNav({ current }: { current: AdminPage }) {
   const auth = useAuth();
   return (
     <nav className={styles.nav} aria-label="admin pages">
-      <a href="/" className={styles.brand}>Stargazer <span className={styles.badge}>Admin</span></a>
+      <a href="/" className={styles.brand}>{GAME_NAME} <span className={styles.badge}>Admin</span></a>
       {ADMIN_GROUPS.map(g => (
         <div key={g.id} className={styles.group} role="group" aria-label={g.label}>
           <span className={styles.groupLabel} aria-hidden="true">{g.label}</span>

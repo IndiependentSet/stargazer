@@ -1,3 +1,4 @@
+import { GAME_NAME } from '../../domain/brand';
 import type { ReactNode } from 'react';
 import { useAuth } from '../../services/auth/authContext';
 import { useIsAdmin } from '../../services/auth/useIsAdmin';
@@ -9,7 +10,7 @@ const home = () => window.location.assign('/');
 function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className={styles.gate}>
-      <div className={styles.gateEyebrow}>Stargazer · admin</div>
+      <div className={styles.gateEyebrow}>{GAME_NAME} · admin</div>
       <h1 className={styles.gateTitle}>{title}</h1>
       <div className={styles.gateCopy}>{children}</div>
       <Button kind="outline" size="md" onClick={home}>Back to the sky</Button>
