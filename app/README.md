@@ -125,13 +125,13 @@ over SMTP. No key lives in this repo or in Vercel. One-time setup:
    domain.
 3. **Supabase → Authentication → SMTP settings**: turn on custom SMTP. Host
    `smtp.resend.com`, port `465`, username `resend`, password = the API key,
-   sender `login@mail.example.com`, name `Stargazer`.
+   sender `login@mail.example.com`, name `Asterlit`.
 4. **Supabase → Authentication → Rate Limits**: raise emails per hour from the 30
    that custom SMTP starts with, staying within your Resend plan.
 5. **Supabase → Authentication → Email Templates**: paste
    [`supabase/templates/sign-in.html`](supabase/templates/sign-in.html) into both
    *Magic Link* and *Confirm signup* (a new player gets the second), with the
-   subject `Your Stargazer sign-in link`. Do this again whenever the file changes:
+   subject `Your Asterlit sign-in link`. Do this again whenever the file changes:
    nothing deploys it.
 6. **Supabase → Authentication → URL Configuration**: the Site URL and the redirect
    URLs must hold the game's address, the same one as `VITE_APP_BASE_URL` in Vercel.
