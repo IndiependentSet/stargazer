@@ -1,4 +1,5 @@
 /* Stargazer's words and calendars: pure, so they can be tested and so every page says things the same way. */
+import { GAME_NAME } from '../../domain/brand';
 import { dayStartUtc, seasonOf } from '../../domain/calendar';
 import { rngFromSeed } from '../../domain/rng';
 import { signed } from '../../domain/rating';
@@ -35,7 +36,7 @@ export function nameIdeas(day: number, count = 3): string[] {
 export function nightShareText(day: number, results: (SiteResult | null)[]): string {
   const stars = results.map(r => (!r ? '·' : r.status === 'perfect' ? '★' : '☆')).join('');
   const atPar = results.filter(r => r && r.status === 'perfect').length;
-  return `Stargazer No. ${day} · ${atPar}/${results.length} at par\n${stars}`;
+  return `${GAME_NAME} No. ${day} · ${atPar}/${results.length} at par\n${stars}`;
 }
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];

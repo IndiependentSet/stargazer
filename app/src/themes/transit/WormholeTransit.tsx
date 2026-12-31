@@ -22,7 +22,7 @@ interface Props {
 }
 
 /* The easter egg between the seventh tap on the Stargazer title and the CATASTROPHE INC. look: the player boards
-   the Stargazer-7, presses (or has pressed for them) the wrong button, falls through a wormhole and is hired by
+   the Asterlit-7, presses (or has pressed for them) the wrong button, falls through a wormhole and is hired by
    the cats. A full-screen overlay: the scenery fills the stage, the console and the hire stay in the centred column; every frame is a pure function of the clock's T (see timeline.ts). */
 export function WormholeTransit({ onDone, startAt = START_AT }: Props) {
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');

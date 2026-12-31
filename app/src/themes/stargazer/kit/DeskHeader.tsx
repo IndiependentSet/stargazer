@@ -1,3 +1,4 @@
+import { GAME_NAME } from '../../../domain/brand';
 import type { ReactNode } from 'react';
 import { plural } from '../copy';
 import { cx } from './cx';
@@ -35,8 +36,8 @@ interface Props extends DeskProps {
 export function DeskHeader({ active, streak, initial, avatar, onGo, brand }: Props) {
   return (
     <header className={styles.head}>
-      {brand ?? <span className={styles.brand}>Stargazer</span>}
-      <nav className={styles.nav} aria-label="Stargazer">
+      {brand ?? <span className={styles.brand}>{GAME_NAME}</span>}
+      <nav className={styles.nav} aria-label={GAME_NAME}>
         {NAV.map(n => (
           <button key={n.id} className={cx(styles.item, active === n.id && styles.on)} aria-current={active === n.id ? 'page' : undefined} onClick={() => onGo(n.id)}>{n.label}</button>
         ))}
