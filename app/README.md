@@ -110,6 +110,40 @@ Every schema change is a migration in [`sql/`](sql/README.md); merging one to
 so a migration that works locally is the one that ships. CI replays them all on
 a throwaway Postgres and runs the checks in `sql/ci/checks/`.
 
+## Sign-in emails in production
+
+The only email the game sends is the sign-in link, and Supabase Auth sends it.
+Supabase's built-in sender is for testing (a couple of emails an hour, to the
+project's own team only), so production sends through [Resend](https://resend.com)
+over SMTP. No key lives in this repo or in Vercel. One-time setup:
+
+1. **Resend → Domains**: add a domain you own (a `*.vercel.app` address can't be
+   verified), ideally a subdomain such as `mail.example.com`, and add the DNS
+   records it lists. Leave click and open tracking off: rewritten links can break
+   sign-in.
+2. **Resend → API Keys**: create a key with *Sending access* only, limited to that
+   domain.
+3. **Supabase → Authentication → SMTP settings**: turn on custom SMTP. Host
+   `smtp.resend.com`, port `465`, username `resend`, password = the API key,
+   sender `login@mail.example.com`, name `Asterlit`.
+4. **Supabase → Authentication → Rate Limits**: raise emails per hour from the 30
+   that custom SMTP starts with, staying within your Resend plan.
+5. **Supabase → Authentication → Email Templates**: paste
+   [`supabase/templates/sign-in.html`](supabase/templates/sign-in.html) into both
+   *Magic Link* and *Confirm signup* (a new player gets the second), with the
+   subject `Your Asterlit sign-in link`. Do this again whenever the file changes:
+   nothing deploys it.
+6. **Supabase → Authentication → URL Configuration**: the Site URL and the redirect
+   URLs must hold the game's address, the same one as `VITE_APP_BASE_URL` in Vercel.
+
+To check it, sign in with an address that has never played and is not on the
+Supabase team, then sign out and in again (that sends the other template). Both
+should show as delivered in Resend → Emails.
+
+Locally nothing goes through Resend: the same template lands in Mailpit
+(<http://127.0.0.1:55324>). After editing it, restart the stack (`npm run db:down`,
+then `npm run db:up`).
+
 ## Troubleshooting
 
 - **"Docker is not running"** — start Docker Desktop and run the command again.

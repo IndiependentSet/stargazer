@@ -777,6 +777,9 @@ npm run lint       # oxlint
   `app/supabase/config.toml`, `app/tools/db-local.sh`; see `app/sql/README.md`):
   the schema still comes from `app/sql/`, not from the Supabase CLI's own
   migrations. `db:admin -- <username>` makes a player an admin.
+- The only email is the sign-in link, sent by Supabase Auth (Resend over custom SMTP in production, Mailpit locally); the app
+  never calls Resend. Its template is `app/supabase/templates/sign-in.html`, used for both `magic_link` and `confirmation`;
+  production's copy is pasted into the Supabase dashboard by hand (`app/README.md`, *Sign-in emails in production*).
 - Lint is `oxlint` (`.oxlintrc.json`), not ESLint — don't add ESLint config.
 - `npm run check` = lint + `tsc --noEmit` + Vitest + build. It must be green
   before any change is considered done. CI (`.github/workflows/ci.yml`) runs the same steps as separate jobs plus the

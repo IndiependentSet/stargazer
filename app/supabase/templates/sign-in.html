@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Your Asterlit sign-in link</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#0a0e27;">
+    <div style="display:none;max-height:0;overflow:hidden;">One tap and you’re back under the stars.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0e27" style="background-color:#0a0e27;">
+      <tr>
+        <td align="center" style="padding:40px 16px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;font-family:Figtree,Helvetica,Arial,sans-serif;">
+            <tr>
+              <td align="center" style="padding-bottom:24px;font-family:Caprasimo,Georgia,serif;font-size:28px;line-height:34px;color:#ffd98a;">Asterlit</td>
+            </tr>
+            <tr>
+              <td align="center" bgcolor="#161c46" style="background-color:#161c46;border-radius:24px;padding:32px 24px;">
+                <h1 style="margin:0 0 12px;font-family:Caprasimo,Georgia,serif;font-weight:400;font-size:24px;line-height:30px;color:#f3ecdf;">Your sign-in link is here</h1>
+                <p style="margin:0 0 24px;font-size:16px;line-height:24px;color:#b9bfe6;">Open it on the device you play on. It works once, and only for a short while.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" bgcolor="#ffd98a" style="background-color:#ffd98a;border-radius:999px;">
+                      <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 32px;font-size:16px;line-height:20px;font-weight:700;color:#1a1640;text-decoration:none;">Sign in to Asterlit</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:24px 0 0;font-size:13px;line-height:20px;color:#b9bfe6;">Button not working? Copy this link into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#8fe3c0;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding-top:24px;font-size:13px;line-height:20px;color:#b9bfe6;">Didn’t ask for this? You can ignore it: nobody can sign in without the link.</td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
