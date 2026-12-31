@@ -45,6 +45,11 @@ describe('clocks', () => {
 });
 
 describe('matchOutcome', () => {
+  it('still knows how a duel ended after the other player deleted their account', () => {
+    const over = { status: 'done' as const, winner_id: null };
+    expect(matchOutcome(over, 'me', [{ user_id: 'me', result: 'lost' }])).toBe('lost');
+    expect(matchOutcome(over, 'me', [{ user_id: 'me', result: 'drawn' }])).toBe('drawn');
+  });
   it('is open until the server decides', () => {
     expect(matchOutcome({ status: 'pending', winner_id: null }, 'me')).toBe('open');
     expect(matchOutcome({ status: 'active', winner_id: null }, 'me')).toBe('open');

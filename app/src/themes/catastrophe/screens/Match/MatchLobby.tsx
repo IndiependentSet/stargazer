@@ -33,7 +33,7 @@ function MatchRow({ view, userId, lobby, children }: { view: MatchView; userId: 
   const other = otherPlayer(view.match, userId);
   return (
     <div className={styles.item}>
-      <span className={styles.itemName}>{lobby.names[other] || 'WORKMATE'}</span>
+      <span className={styles.itemName}>{lobby.names[other ?? ''] || 'WORKMATE'}</span>
       {children}
     </div>
   );
@@ -131,8 +131,8 @@ export function MatchLobby({ userId, preselect, onOpenMatch, onBack, deps, searc
             <div className={styles.list}>
               {groups.recent.map(v => (
                 <ListRow key={v.match.id}>
-                  <span className={styles.itemName}>{lobby.names[otherPlayer(v.match, userId)] || 'WORKMATE'}</span>
-                  <span className={styles.itemNote}>{OUTCOME[matchOutcome(v.match, userId)]}</span>
+                  <span className={styles.itemName}>{lobby.names[otherPlayer(v.match, userId) ?? ''] || 'WORKMATE'}</span>
+                  <span className={styles.itemNote}>{OUTCOME[matchOutcome(v.match, userId, v.players)]}</span>
                 </ListRow>
               ))}
             </div>

@@ -25,7 +25,7 @@ insert into auth.users (id) values
 
 set local role authenticated;
 select public.act_as('5d000000-0000-0000-0000-000000000001');
--- as the app does: ensureProfile(), setUsername(), setAvatar()
+-- as the app does: ensureProfile() (the email: as pages from before 2026-12-31 did), setUsername(), setAvatar()
 insert into public.profiles (id, email, username, invite_code) values ('5d000000-0000-0000-0000-000000000001', 'ann@example.com', 'prof_ann', 'CAT-PANN');
 update public.profiles set email = 'ann2@example.com' where id = '5d000000-0000-0000-0000-000000000001';
 update public.profiles set username = 'prof_ann2' where id = '5d000000-0000-0000-0000-000000000001';
@@ -73,8 +73,9 @@ reset role;
 select set_config('request.uid', '', true), set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '', true);
 do $$
 begin
-  if (select email from public.profiles where id = '5d000000-0000-0000-0000-000000000001') is distinct from 'ann2@example.com' then
-    raise exception 'a player''s own email was not saved';
+  -- pages from before 2026-12-31-profiles-without-email.sql still send one: accepted, never kept
+  if exists (select 1 from public.profiles where email is not null) then
+    raise exception 'an email was kept on a profile';
   end if;
 end $$;
 

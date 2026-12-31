@@ -1,7 +1,12 @@
 /* Stargazer's design tokens (Stargazer.dc.html, Organic design system): the only place this theme's raw colours,
    font stacks and shadows live. Scoped to `.sg`, the class every Stargazer page carries, so they never touch the
    CATASTROPHE INC. tokens in styles/tokens.css. */
-@import url('https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700;800&display=swap');
+/* The fonts are served with the game (npm @fontsource), never from Google: asking Google for them would hand it every visitor's IP address. */
+@import "@fontsource/caprasimo/400.css";
+@import "@fontsource/figtree/400.css";
+@import "@fontsource/figtree/600.css";
+@import "@fontsource/figtree/700.css";
+@import "@fontsource/figtree/800.css";
 
 .sg {
   --sg-font-heading: "Caprasimo", system-ui, sans-serif;

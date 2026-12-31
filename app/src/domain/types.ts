@@ -207,8 +207,9 @@ export type MatchResult = 'won' | 'lost' | 'drawn' | 'void';
 export interface Match {
   id: string;
   level: Level;
-  created_by: string;
-  opponent_id: string;
+  /** either side is null once that player has deleted their account */
+  created_by: string | null;
+  opponent_id: string | null;
   status: MatchRowStatus;
   created_at: string;
   starts_at: string | null;

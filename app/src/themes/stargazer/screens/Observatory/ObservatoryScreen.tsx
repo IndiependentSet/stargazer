@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ADMIN_PAGES } from '../../../../domain/adminPages';
-import { displayName, initial } from '../../../../domain/profile';
+import { displayName, initial, isEmailHandle } from '../../../../domain/profile';
 import type { Night } from '../../../../domain/types';
 import { useCrew, type Crew } from '../../../../game/crew/useCrew';
 import { useMyPlace, type Place } from '../../../../game/hooks/useBoard';
@@ -20,6 +20,7 @@ import { TabBar, type Tab } from '../../kit/TabBar';
 import { plural } from '../../copy';
 import { BoardView } from '../Board/BoardView';
 import { AdminLinks } from './AdminLinks';
+import { DataPrivacy } from './DataPrivacy';
 import { MonthCard } from './MonthCard';
 import { ProfileEditor } from './ProfileEditor';
 import { SignIn } from './SignIn';
@@ -42,7 +43,7 @@ interface Props {
 }
 
 /** The page's own views: the overview, and the pages too long to share a phone screen with it. */
-type View = 'overview' | 'stargazers' | 'board' | 'profile' | 'admin';
+type View = 'overview' | 'stargazers' | 'board' | 'profile' | 'data' | 'admin';
 type Stats = ReturnType<typeof usePlayerStats>;
 
 function Well({ label, value }: { label: string; value: string }) {
@@ -73,6 +74,7 @@ function Overview({ auth, userId, streak, named, month, today, stats, crew, week
   );
   const links = (
     <ListCard>
+      {isEmailHandle(auth.username, auth.email) && <ListRow title="Your handle comes from your email" description="Everyone can see it." action="Change" onClick={() => onOpen('profile')} />}
       <ListRow title="Friends" badge={requests > 0 ? plural(requests, 'request') : undefined} detail={f ? f.friends.length : '…'} onClick={() => onOpen('stargazers')} />
       <ListRow title="Leaderboard" detail={week ? `#${week.entry.place} this week` : undefined} onClick={() => onOpen('board')} />
       <ListRow title="All my stats" detail={`${named} named · ${stats.atPar} at par`} onClick={onStats} />
@@ -105,12 +107,13 @@ function SignedIn(props: Props & { userId: string; view: View; setView: (v: View
   const back = () => setView('overview');
   if (view === 'stargazers') return <Stargazers userId={userId} crew={crew} code={me.data?.invite_code ?? '—'} onDuel={onDuel} />;
   if (view === 'profile') return <><ProfileEditor userId={userId} auth={props.auth} onDone={back} />{props.signOut}</>;
+  if (view === 'data') return <DataPrivacy onDeleted={back} />;
   if (view === 'admin') return <AdminLinks />;
   if (view === 'board') return <BoardView kinds={['week', 'night', 'alltime']} userId={userId} day={props.today} onSignIn={back} />;
   return <Overview {...props} stats={stats} crew={crew} week={week} code={me.data?.invite_code ?? '—'} wide={wide} footer={footer} onOpen={setView} />;
 }
 
-const TITLES: Record<View, string> = { overview: 'Me', stargazers: 'Friends', board: 'Leaderboard', profile: 'Edit profile', admin: 'Admin' };
+const TITLES: Record<View, string> = { overview: 'Me', stargazers: 'Friends', board: 'Leaderboard', profile: 'Edit profile', data: 'Privacy and data', admin: 'Admin' };
 
 /* Me: the player's own page. Signed out, the way to sign in; signed in, who they are, this month's moons, and the
    links to friends, the week's board and their stats. */
@@ -119,11 +122,13 @@ export function ObservatoryScreen(props: Props) {
   const wide = useWide();
   const [view, setView] = useState<View>('overview');
   const sub = view !== 'overview';
-  const signOutButton = <div className={styles.footer}><Button kind="ghost" size="sm" onClick={signOut}>Sign out</Button></div>;
-  /* the desktop's footer; a phone has How to play in the title bar and Sign out under Edit profile */
+  const dataButton = <Button kind="ghost" size="sm" onClick={() => setView('data')}>Privacy and data</Button>;
+  const signOutButton = <div className={styles.footer}>{dataButton}<Button kind="ghost" size="sm" onClick={signOut}>Sign out</Button></div>;
+  /* the desktop's footer; a phone has How to play in the title bar, and Privacy and data and Sign out under Edit profile */
   const footer = wide && (
     <div className={styles.footer}>
       <Button kind="ghost" size="sm" onClick={onHowTo}>How to play</Button>
+      {auth.userId && dataButton}
       {auth.userId && <Button kind="ghost" size="sm" onClick={signOut}>Sign out</Button>}
     </div>
   );

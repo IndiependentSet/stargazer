@@ -1,5 +1,5 @@
 import { isCleared } from './cover';
-import type { Level, Match, MatchResult, MatchStatus, MatchView, PlaySet } from './types';
+import type { Level, Match, MatchPlayer, MatchResult, MatchStatus, MatchView, PlaySet } from './types';
 
 /** A match is one graph, with no site count or pips: the plaque says "SITE 1" and the HUD does the rest. */
 export const MATCH_SET: PlaySet = {
@@ -43,16 +43,17 @@ export function matchRemainingMs(endsAt: string | null, now: number): number {
   return Number.isNaN(end) ? 0 : Math.max(0, end - now);
 }
 
-/** How a match stands for `me`: `open` until the server has decided it. */
-export function matchOutcome(m: Pick<Match, 'status' | 'winner_id'>, me: string): MatchResult | 'open' {
+/** How a match stands for `me`: `open` until the server has decided it. `players` are both rows of the match: mine says
+    how it ended even when the winner has since deleted their account (which empties `winner_id`). */
+export function matchOutcome(m: Pick<Match, 'status' | 'winner_id'>, me: string, players: readonly Pick<MatchPlayer, 'user_id' | 'result'>[] = []): MatchResult | 'open' {
   if (m.status === 'void') return 'void';
   if (m.status !== 'done') return 'open';
-  if (m.winner_id === null) return 'drawn';
+  if (m.winner_id === null) return players.find(p => p.user_id === me)?.result ?? 'drawn';
   return m.winner_id === me ? 'won' : 'lost';
 }
 
-/** The other player of a match. */
-export const otherPlayer = (m: Pick<Match, 'created_by' | 'opponent_id'>, me: string): string =>
+/** The other player of a match; null when they have deleted their account. */
+export const otherPlayer = (m: Pick<Match, 'created_by' | 'opponent_id'>, me: string): string | null =>
   m.created_by === me ? m.opponent_id : m.created_by;
 
 const isInt = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x);

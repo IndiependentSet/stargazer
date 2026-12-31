@@ -1,14 +1,13 @@
 import type { User } from '@supabase/supabase-js';
 import { parseAvatar } from '../../domain/avatar';
-import { cleanUsername, defaultUsername, USERNAME_MIN } from '../../domain/profile';
+import { cleanUsername, startingUsername, USERNAME_MIN } from '../../domain/profile';
 import type { Profile } from '../../domain/types';
 import { logger } from '../logger';
 import { fail, ok, type Result } from '../result';
 import { supabase } from '../supabase/client';
 import { toResult, UNIQUE_VIOLATION } from '../supabase/guard';
 
-/* Columns safe to read for OTHER users — email is never selected for anyone
-   but self via the auth session: the column grants on `profiles` refuse it. */
+/* Columns anyone may read. No email among them: it lives only in Supabase Auth, and a player's own comes from their session. */
 export const PUBLIC_COLS = 'id, username, invite_code, avatar';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -20,26 +19,17 @@ export function inviteCode(prefix: string): string {
   return prefix + '-' + s;
 }
 
-/* profiles is not an auth table — it only holds the public handle the
-   leaderboard and crew search join against. The username is only chosen here,
-   once, at signup (derived from the email); later renames go through
-   setUsername(), so a handle the player picked is never clobbered by a later
-   sign-in re-deriving it. */
+/* profiles is not an auth table: it only holds the public handle the boards and the player search join against. The
+   handle is chosen here once, at random (it is public, so never from the email); later renames go through setUsername(). */
 export async function ensureProfile(user: User | null | undefined): Promise<void> {
   if (!user) return;
   const { data: existing, error: selErr } = await supabase.from('profiles')
     .select('id').eq('id', user.id).maybeSingle();
   if (selErr) { logger.error('ensureProfile', selErr); return; }
-  if (existing) {
-    const { error } = await supabase.from('profiles').update({ email: user.email }).eq('id', user.id);
-    if (error) logger.error('ensureProfile', error);
-    return;
-  }
-  const base = defaultUsername(user.email);
+  if (existing) return;
   for (let attempt = 0; attempt < 5; attempt++) {
-    const username = attempt === 0 ? base : base.slice(0, 11) + '_' + Math.random().toString(36).slice(2, 6);
     const { error } = await supabase.from('profiles')
-      .insert({ id: user.id, email: user.email, username, invite_code: inviteCode('CAT') });
+      .insert({ id: user.id, username: startingUsername(Math.random), invite_code: inviteCode('CAT') });
     if (!error) return;
     if (error.code !== UNIQUE_VIOLATION) { logger.error('ensureProfile', error); return; }
   }

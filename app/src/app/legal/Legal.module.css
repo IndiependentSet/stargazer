@@ -1,0 +1,19 @@
+/* The privacy and terms pages. Colours and fonts from themes/stargazer/tokens.css (the page carries `.sg`). */
+.page { position: fixed; inset: 0; overflow-y: auto; background: var(--sg-night-0); color: var(--sg-cream); font-family: var(--sg-font-body); }
+.column {
+  max-width: 680px; margin: 0 auto; box-sizing: border-box; font-size: 16px; line-height: 1.6;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+.column h1 { margin: 24px 0 8px; font-family: var(--sg-font-heading); font-weight: 400; font-size: 40px; line-height: 1.1; }
+.column h2 { margin: 28px 0 6px; font-size: 18px; font-weight: 800; }
+.column p, .column ul { margin: 0 0 10px; color: var(--sg-text-soft); overflow-wrap: anywhere; }
+.column ul { padding-left: 20px; }
+.column li { margin-bottom: 4px; }
+.column a { color: var(--sg-gold); font-weight: 700; }
+.nav, .footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 14px; }
+.langs { display: flex; gap: 6px; }
+.lang { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer; background: var(--sg-card); color: var(--sg-cream); font: 700 14px var(--sg-font-body); }
+.lang[aria-pressed='true'] { background: var(--sg-gold); color: var(--sg-night-0); }
+.column .intro { font-size: 17px; }
+.column .draft { margin-top: 16px; padding: 12px 16px; border-radius: var(--sg-r-inner); background: var(--sg-card); color: var(--sg-mars); font-weight: 700; }
+.footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--sg-divider); color: var(--sg-text-soft); }

@@ -79,7 +79,7 @@ export function useLobby(userId: string, deps: LobbyDeps = defaultLobbyDeps): Lo
   }, [userId, deps]);
 
   const views = list.data;
-  const others = views ? [...new Set(views.map(v => otherPlayer(v.match, userId)))].sort().join(',') : null;
+  const others = views ? [...new Set(views.map(v => otherPlayer(v.match, userId)).filter(id => id !== null))].sort().join(',') : null;
   useEffect(() => {
     if (!others) return;
     let live = true;
@@ -108,7 +108,8 @@ export function useLobby(userId: string, deps: LobbyDeps = defaultLobbyDeps): Lo
   const friendLinks = friends.data ? friends.data.friends : [];
   const engaged = new Set<string>();
   for (const v of views ?? []) {
-    if (v.match.status === 'pending' || v.match.status === 'active') engaged.add(otherPlayer(v.match, userId));
+    const other = otherPlayer(v.match, userId);
+    if (other && (v.match.status === 'pending' || v.match.status === 'active')) engaged.add(other);
   }
 
   return {

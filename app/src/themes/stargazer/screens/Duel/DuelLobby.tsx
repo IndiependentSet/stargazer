@@ -52,7 +52,7 @@ export function DuelLobby({ userId, preselect, onOpenMatch, onLadder, onBack }: 
   const seconds = useSeconds(search.status === 'searching' ? search.startedAt : null);
   const { groups, friends, record } = lobby;
   const sorted = [...friends].sort((a, b) => Number(b.person.id === preselect) - Number(a.person.id === preselect));
-  const nameOf = (v: MatchView) => lobby.names[otherPlayer(v.match, userId)] || 'A stargazer';
+  const nameOf = (v: MatchView) => lobby.names[otherPlayer(v.match, userId) ?? ''] || 'A stargazer';
   const challenge = (id: string) => { lobby.challenge(id).then(m => { if (m) onOpenMatch(m); }); };
   const accept = (id: string) => { lobby.accept(id).then(ok => { if (ok) onOpenMatch(id); }); };
   const rating = ladder.mine ? ladder.mine.rating : RATING_START;
@@ -121,7 +121,7 @@ export function DuelLobby({ userId, preselect, onOpenMatch, onLadder, onBack }: 
           <Eyebrow tone="soft">Recent duels</Eyebrow>
           <div className={styles.list}>
             {groups.recent.map(v => (
-              <div key={v.match.id} className={styles.recent}><span>{nameOf(v)}</span><span>{OUTCOME[matchOutcome(v.match, userId)]}</span></div>
+              <div key={v.match.id} className={styles.recent}><span>{nameOf(v)}</span><span>{OUTCOME[matchOutcome(v.match, userId, v.players)]}</span></div>
             ))}
           </div>
         </>

@@ -4,7 +4,7 @@
 
    Nothing is downloaded ahead of time: the files a player actually opens are kept as they load, so the game comes
    back offline after one visit. Pages are network first (a new deploy shows at once when online); the hashed files
-   under /assets/ never change, so they come from the cache first. Other origins (Supabase, Google Fonts) are left
+   under /assets/ never change, so they come from the cache first. Other origins (Supabase) are left
    alone: scores and sign-in always go to the network. */
 const CACHE = 'stargazer-' + (new URL(self.location.href).searchParams.get('v') ?? 'dev');
 

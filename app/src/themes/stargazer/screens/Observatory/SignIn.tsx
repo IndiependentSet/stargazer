@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { isEmail } from '../../../../game/account/email';
 import { useMagicLink } from '../../../../game/account/useMagicLink';
 import { Button } from '../../kit/Button';
+import { LegalNote } from '../../kit/LegalLinks';
 import { Eyebrow, Note } from '../../kit/Page';
 import styles from './Observatory.module.css';
 
@@ -35,6 +36,7 @@ export function SignIn() {
         {link.phase === 'sending' ? 'Sending…' : 'Email me a link'}
       </Button>
       <Button block kind="outline" size="md" onClick={() => link.oauth('google')}>Continue with Google</Button>
+      <LegalNote />
     </section>
   );
 }
