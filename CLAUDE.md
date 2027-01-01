@@ -496,8 +496,8 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     English, `?lang=it|en`). **The privacy text describes what the code does: anything new that is collected, shown to others,
     stored on the device or sent to another company changes both languages and `LEGAL_UPDATED`.** No analytics, ads or
     third-party requests, so there is no cookie banner; adding any needs one. Fonts are served by the game (`@fontsource`, imported in
-    the two `tokens.css`), never by Google. The email lives only in Supabase Auth: `profiles.email` is kept empty by a trigger
-    (`app/sql/2026-12-31-profiles-without-email.sql`) until old pages stop sending it, and a new handle is random
+    the two `tokens.css`), never by Google. The email lives only in Supabase Auth: `profiles` has no email column
+    (dropped by `app/sql/2026-12-31-profiles-without-email.sql`), and a new handle is random
     (`startingUsername`), never made from the email; Me tells a player whose handle still is (`isEmailHandle`).
     `app/sql/2026-12-31-your-data.sql` (check `your-data.sql`): `export_my_data()` and `delete_my_account()`, the caller's own
     only, behind Me's "Privacy and data" sub-page (`DataPrivacy`, `useAccountData`). The `profile_leaves()` trigger settles what is

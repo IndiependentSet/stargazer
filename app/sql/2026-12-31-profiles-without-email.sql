@@ -3,31 +3,24 @@
 --
 -- Why: profiles.email was a second copy of the address Supabase Auth already
 -- keeps (auth.users), and nothing ever read it. Personal data nobody needs is
--- not kept (GDPR art. 5.1.c), so the copies go.
+-- not kept (GDPR art. 5.1.c), so the column goes, and its grants with it.
+-- Signing in doesn't change: it never used this copy.
 --
--- The column itself stays for now, always empty: a page opened before this
--- release (or kept offline by the service worker) still sends an email when it
--- creates or refreshes a profile, and must not fail. The trigger throws that
--- value away. A later migration can drop the column, its grants and this
--- trigger once those pages are gone.
---
--- Access: unchanged. Nobody could read the column before, either.
+-- A page opened before this release still sends an email when it creates a
+-- profile: that fails until the page is reloaded.
 
--- the original table was made by hand: make sure an empty value is allowed
-alter table public.profiles alter column email drop not null;
-
-create or replace function public.profiles_forget_email()
-returns trigger language plpgsql set search_path = public as $$
+-- The first tables were made by hand, outside this folder. Should a trigger
+-- made the same way still copy the address into profiles, every new sign-up
+-- would fail once the column is gone: stop here instead, and name it.
+do $$
+declare
+  f text;
 begin
-  new.email := null;
-  return new;
-end;
-$$;
-revoke all on function public.profiles_forget_email() from public, anon, authenticated;
+  select string_agg(p.oid::regprocedure::text, ', ') into f from pg_proc p
+   where p.prorettype = 'trigger'::regtype and p.prosrc ~* '\mprofiles\M' and p.prosrc ~* '\memail\M';
+  if f is not null then
+    raise exception 'these trigger functions still write profiles.email: %', f;
+  end if;
+end $$;
 
-drop trigger if exists trg_profiles_forget_email on public.profiles;
-create trigger trg_profiles_forget_email
-  before insert or update of email on public.profiles
-  for each row execute function public.profiles_forget_email();
-
-update public.profiles set email = null where email is not null;
+alter table public.profiles drop column if exists email;
