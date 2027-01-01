@@ -19,8 +19,8 @@ export const TERMS: LegalDoc = {
           'I contenuti restano tuoi. Ci permetti di conservarli e mostrarli nel gioco finché li tieni.',
         ] },
         { heading: 'Segnalare un contenuto', body: [
-          `Scrivi a ${CONTROLLER.email} indicando il nickname, dove l’hai visto, perché lo ritieni illegale o contrario a queste regole, e il tuo nome ed email. Ti confermiamo la ricezione, lo esamina una persona e ti comunichiamo la decisione.`,
-          'Possiamo rimuovere un contenuto o, nei casi gravi o ripetuti, sospendere o chiudere un account. Lo comunichiamo alla persona interessata spiegando il motivo; può rispondere allo stesso indirizzo per chiedere di riesaminare la decisione, e resta libera di rivolgersi al giudice.',
+          `Se hai un account, tocca la bandierina accanto al nickname di un giocatore. Altrimenti scrivi a ${CONTROLLER.email} indicando il nickname, dove l’hai visto, perché lo ritieni illegale o contrario a queste regole, e il tuo nome ed email. Ti confermiamo la ricezione, lo esamina una persona e ti comunichiamo la decisione: nel gioco, sotto Me, oppure per email.`,
+          'Possiamo rimuovere un contenuto o, nei casi gravi o ripetuti, sospendere o chiudere un account. Lo comunichiamo alla persona interessata spiegando il motivo; può scrivere allo stesso indirizzo per chiedere di riesaminare la decisione, e resta libera di rivolgersi al giudice.',
           'Lo stesso indirizzo è il punto di contatto per utenti e autorità ai sensi del regolamento (UE) 2022/2065, in italiano o inglese.',
         ] },
         { heading: 'Proprietà del gioco', body: ['Codice, grafica, testi e livelli del gioco sono protetti. Puoi usarli per giocare e condividere i tuoi risultati, non per copiarli o rivenderli.'] },
@@ -42,8 +42,8 @@ export const TERMS: LegalDoc = {
           'Your content stays yours. You let us store it and show it in the game for as long as you keep it there.',
         ] },
         { heading: 'Reporting content', body: [
-          `Write to ${CONTROLLER.email} with the handle, where you saw it, why you think it is illegal or against these rules, and your name and email. We confirm we got it, a person looks at it, and we tell you what was decided.`,
-          'We may remove content or, in serious or repeated cases, suspend or close an account. We tell the person concerned and explain why; they can reply to the same address to have the decision reviewed, and remain free to go to court.',
+          `If you have an account, tap the flag beside a player’s handle. Otherwise write to ${CONTROLLER.email} with the handle, where you saw it, why you think it is illegal or against these rules, and your name and email. We confirm we got it, a person looks at it, and we tell you what was decided: in the game, under Me, or by email.`,
+          'We may remove content or, in serious or repeated cases, suspend or close an account. We tell the person concerned and explain why; they can write to the same address to have the decision reviewed, and remain free to go to court.',
           'The same address is the point of contact for users and authorities under Regulation (EU) 2022/2065, in Italian or English.',
         ] },
         { heading: 'Who owns the game', body: ['The game’s code, artwork, texts and levels are protected. You may use them to play and to share your results, not to copy or resell them.'] },

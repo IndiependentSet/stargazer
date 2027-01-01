@@ -16,4 +16,4 @@ export const MIN_AGE = 14;
 export const PRIVACY_URL = '/privacy.html';
 export const TERMS_URL = '/terms.html';
 /** when the texts last changed, year-month-day */
-export const LEGAL_UPDATED = '2026-12-31';
+export const LEGAL_UPDATED = '2027-01-01';

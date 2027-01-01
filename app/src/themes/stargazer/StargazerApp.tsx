@@ -21,6 +21,7 @@ import { DuelLobby } from './screens/Duel/DuelLobby';
 import { DuelScreen } from './screens/Duel/DuelScreen';
 import { FirstNightScreen } from './screens/FirstNight/FirstNightScreen';
 import { ObservatoryScreen } from './screens/Observatory/ObservatoryScreen';
+import { ReportProvider } from './screens/Report/ReportProvider';
 import { RushScreen } from './screens/Rush/RushScreen';
 import { StatsScreen } from './screens/Stats/StatsScreen';
 import { DailySky } from './screens/Sky/DailySky';
@@ -192,5 +193,5 @@ export function StargazerApp({ app, onSecret }: Props) {
         onContinue={openSky} onTab={tab} onGo={go} onSecret={onSecret} />
     );
   };
-  return <DeskContext.Provider value={desk}>{page()}</DeskContext.Provider>;
+  return <DeskContext.Provider value={desk}><ReportProvider signedIn={!!userId}>{page()}</ReportProvider></DeskContext.Provider>;
 }

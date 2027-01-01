@@ -231,9 +231,9 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     frame. Mounted by `app/App.tsx` over Stargazer; `?skin=catastrophe` and "Back to Stargazer" stay instant. It reads
     both themes' tokens (`.sg` scope + `:root`) and adds only `tokens.css`; neither theme imports it.
   - `src/screens/` — the admin pages only: `Playground/`, `GenerationConfig/`
-    (Tonight), `LevelPools/` (Voyage, Meteor Rush, Star Duel), `Recipes/`
-    (below). The nav (`domain/adminPages.ts`, `app/admin/AdminNav`) has two
-    groups: *Where levels go* — Tonight (`/generation.html`) and a page per pool
+    (Tonight), `LevelPools/` (Voyage, Meteor Rush, Star Duel), `Recipes/`,
+    `Reports/` (below). The nav (`domain/adminPages.ts`, `app/admin/AdminNav`) has a *Players* group (Reports) and two
+    about levels: *Where levels go* — Tonight (`/generation.html`) and a page per pool
     mode (`/pools.html?mode=campaign|survival|match`, `poolModeFromSearch`) — and
     *How they're made* — Recipes and Playground. Every page that edits a rule
     (a sky, a tier, the fallback, the playground's settings) lays out the same
@@ -504,6 +504,16 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     shared: open duels end, finished ones stay for the opponent with the leaver's side null (`Match.created_by`/`opponent_id`
     can be null), a squad passes to its longest-standing member. **A new table holding a player's data must cascade from
     `profiles` and be added to `export_my_data()`.**
+  - **Reporting a player** (`app/sql/2027-01-01-player-reports.sql`, check `player-reports.sql`): a signed-in player taps the flag
+    beside somebody else (`kit/ReportButton`, on board rows, friends and search, the duel result) and `screens/Report/ReportSheet`
+    sends what (handle, or picture when it is a photo), why and a few words through `report_player`. `ReportProvider` (in
+    `StargazerApp`) holds the sheet; signed out there is no flag (the Terms give the email). An admin decides on
+    `/reports.html` (`src/reports.tsx`, `src/screens/Reports/`): `decide_report` removes the picture or puts a random handle in
+    place, settles every open report of that same thing at once, and never touches one changed since. Both sides read the outcome
+    under Me's Messages (`my_messages`, `game/account/useMessages`; a row on Me only while something is unread, always under
+    Privacy and data). The table has no direct access, **the reported player is never told who reported them** (nor in
+    `export_my_data()`), the picture's copy is dropped once decided and the row a year later. Anywhere new that shows another
+    player's handle or picture gets a `ReportButton`.
   - **Installable app (PWA)**: `index.html` links `public/manifest.webmanifest` (standalone, Stargazer's night colours)
     and the iOS `apple-*` tags; `viewport-fit=cover`, so `kit/kit.module.css`'s `.column` pads by
     `env(safe-area-inset-*)` (0 in a browser tab). Icons: `public/icon.svg` (the Big Dipper, inside the central 80%, so it is also

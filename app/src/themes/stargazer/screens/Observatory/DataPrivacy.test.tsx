@@ -12,7 +12,7 @@ describe('Privacy and data', () => {
   it('deletes the account only after a second yes', async () => {
     repo.deleteMyAccount.mockResolvedValue({ ok: true, data: null });
     const onDeleted = vi.fn();
-    render(<DataPrivacy onDeleted={onDeleted} />);
+    render(<DataPrivacy onDeleted={onDeleted} onMessages={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: /Delete my account/ }));
     expect(repo.deleteMyAccount).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Yes, delete everything' }));
@@ -23,7 +23,7 @@ describe('Privacy and data', () => {
   it('can be backed out of, and says so when it fails', async () => {
     repo.deleteMyAccount.mockResolvedValue({ ok: false, error: 'boom' });
     const onDeleted = vi.fn();
-    render(<DataPrivacy onDeleted={onDeleted} />);
+    render(<DataPrivacy onDeleted={onDeleted} onMessages={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: /Delete my account/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Keep my account' }));
     await userEvent.click(screen.getByRole('button', { name: /Delete my account/ }));
@@ -37,7 +37,7 @@ describe('Privacy and data', () => {
     const createObjectURL = vi.fn(() => 'blob:x');
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    render(<DataPrivacy onDeleted={vi.fn()} />);
+    render(<DataPrivacy onDeleted={vi.fn()} onMessages={vi.fn()} />);
     await userEvent.click(screen.getByRole('button', { name: /Download my data/ }));
     await vi.waitFor(() => expect(click).toHaveBeenCalled());
     expect(createObjectURL).toHaveBeenCalled();
