@@ -209,7 +209,7 @@ begin
       'last_sign_in_at', account -> 'last_sign_in_at',
       'sign_in_methods', account #> '{raw_app_meta_data,providers}',
       'details_from_sign_in', account -> 'raw_user_meta_data'),
-    'profile', (select to_jsonb(p) - 'id' - 'email' from public.profiles p where p.id = me),
+    'profile', (select to_jsonb(p) - 'id' from public.profiles p where p.id = me),
     'nights', (select coalesce(jsonb_agg(to_jsonb(c) - 'user_id' order by c.day_number, c.site_index), '[]') from public.site_clears c where c.user_id = me),
     'constellations', (select coalesce(jsonb_agg(to_jsonb(n) - 'user_id' order by n.day_number), '[]') from public.sky_names n where n.user_id = me),
     'voyage', (select coalesce(jsonb_agg(to_jsonb(c) - 'user_id'), '[]') from public.campaign_clears c where c.user_id = me),
