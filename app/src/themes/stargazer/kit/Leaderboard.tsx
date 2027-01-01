@@ -5,6 +5,7 @@ import { Button } from './Button';
 import { Scroll } from './Layout';
 import { Note } from './Page';
 import { Pills } from './Pills';
+import { ReportButton } from './ReportButton';
 import { cx } from './cx';
 import styles from './Leaderboard.module.css';
 
@@ -81,6 +82,7 @@ export function Leaderboard({
                     {onChallenge && challengeable?.has(e.userId) && !e.isMe && (
                       <Button kind="soft" size="sm" disabled={challengeBusy} onClick={() => onChallenge(e)} aria-label={`Challenge ${displayName(e)}`}>Challenge</Button>
                     )}
+                    {!e.isMe && <ReportButton player={{ id: e.userId, username: e.username, avatar: e.avatar }} />}
                   </li>
                 );
               })}

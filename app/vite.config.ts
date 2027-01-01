@@ -2,8 +2,8 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-/* Seven pages: the game, its privacy and terms pages, and the four admin pages (the generator playground,
-   the shared recipes, Tonight's generation config and the level pools). The others are their own chunks, so the
+/* Eight pages: the game, its privacy and terms pages, and the five admin pages (the generator playground,
+   the shared recipes, Tonight's generation config, the level pools and the players' reports). The others are their own chunks, so the
    game never downloads them; the admin ones are gated by sign-in plus public.admins. */
 /* The dev server has its own port (5180): the auth emails link back to it, so a
    different app on localhost:5173 (a second Supabase project) would catch the login. */
@@ -12,7 +12,7 @@ export default defineConfig({
   server: { port: 5180, strictPort: true },
   build: {
     rolldownOptions: {
-      input: { main: 'index.html', playground: 'playground.html', generation: 'generation.html', pools: 'pools.html', recipes: 'recipes.html', privacy: 'privacy.html', terms: 'terms.html' },
+      input: { main: 'index.html', playground: 'playground.html', generation: 'generation.html', pools: 'pools.html', recipes: 'recipes.html', privacy: 'privacy.html', terms: 'terms.html', reports: 'reports.html' },
     },
   },
   test: {

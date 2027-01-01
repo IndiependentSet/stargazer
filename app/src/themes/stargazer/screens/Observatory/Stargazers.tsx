@@ -6,6 +6,7 @@ import { usePlayerSearch } from '../../../../game/crew/usePlayerSearch';
 import { Button } from '../../kit/Button';
 import { Scroll } from '../../kit/Layout';
 import { Avatar, Eyebrow, Note } from '../../kit/Page';
+import { ReportButton } from '../../kit/ReportButton';
 import styles from './Observatory.module.css';
 
 const SEARCH_ACTION = { friend: 'Stargazing with you', outgoing: 'Asked', incoming: 'Answer below', none: 'Add' } as const;
@@ -30,6 +31,7 @@ export function Stargazers({ userId, crew, code, onDuel }: { userId: string; cre
               <Avatar letter={initial(p)} avatar={p.avatar} size={40} tone="soft" />
               <div className={styles.personText}><b>{displayName(p)}</b><span>{p.invite_code ?? ''}</span></div>
               <Button kind="soft" size="sm" disabled={rel !== 'none'} onClick={() => crew.add(p.id)}>{SEARCH_ACTION[rel]}</Button>
+              <ReportButton player={p} />
             </div>
           );
         })}
@@ -40,6 +42,7 @@ export function Stargazers({ userId, crew, code, onDuel }: { userId: string; cre
             <div className={styles.personText}><b>{displayName(link.person)}</b><span>wants to stargaze with you</span></div>
             <Button kind="mint" size="sm" onClick={() => crew.respond(link.row.id, true)}>Accept</Button>
             <Button kind="ghost" size="sm" onClick={() => crew.respond(link.row.id, false)}>No</Button>
+            <ReportButton player={link.person} />
           </div>
         ))}
         {f && f.friends.length > 0 && <Eyebrow tone="soft">Stargazing with you</Eyebrow>}
@@ -48,6 +51,7 @@ export function Stargazers({ userId, crew, code, onDuel }: { userId: string; cre
             <Avatar letter={initial(link.person)} avatar={link.person.avatar} size={40} tone="soft" />
             <div className={styles.personText}><b>{displayName(link.person)}</b><span>{link.person.invite_code ?? ''}</span></div>
             <Button kind="soft" size="sm" onClick={() => onDuel(link.person.id)}>Duel</Button>
+            <ReportButton player={link.person} />
           </div>
         ))}
         {f && f.friends.length === 0 && f.incoming.length === 0 && <Note>Nobody yet. Find a friend by their handle, or share your code: <b>{code}</b>.</Note>}

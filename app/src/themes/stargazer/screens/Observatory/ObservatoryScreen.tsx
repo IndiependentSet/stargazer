@@ -4,11 +4,13 @@ import { displayName, initial, isEmailHandle } from '../../../../domain/profile'
 import type { Night } from '../../../../domain/types';
 import { useCrew, type Crew } from '../../../../game/crew/useCrew';
 import { useMyPlace, type Place } from '../../../../game/hooks/useBoard';
+import { useMessages } from '../../../../game/account/useMessages';
 import { usePlayerStats } from '../../../../game/hooks/usePlayerStats';
 import { useResource } from '../../../../hooks/useResource';
 import { useIsAdmin } from '../../../../services/auth/useIsAdmin';
 import type { AuthState } from '../../../../services/auth/authContext';
 import { signOut } from '../../../../services/repositories/auth';
+import { openReports } from '../../../../services/repositories/reports';
 import { getProfile } from '../../../../services/repositories/profiles';
 import { Button } from '../../kit/Button';
 import { DeskHeader, type DeskProps } from '../../kit/DeskHeader';
@@ -21,6 +23,7 @@ import { plural } from '../../copy';
 import { BoardView } from '../Board/BoardView';
 import { AdminLinks } from './AdminLinks';
 import { DataPrivacy } from './DataPrivacy';
+import { Messages } from './Messages';
 import { MonthCard } from './MonthCard';
 import { ProfileEditor } from './ProfileEditor';
 import { SignIn } from './SignIn';
@@ -43,15 +46,16 @@ interface Props {
 }
 
 /** The page's own views: the overview, and the pages too long to share a phone screen with it. */
-type View = 'overview' | 'stargazers' | 'board' | 'profile' | 'data' | 'admin';
+type View = 'overview' | 'stargazers' | 'board' | 'profile' | 'data' | 'messages' | 'admin';
 type Stats = ReturnType<typeof usePlayerStats>;
 
 function Well({ label, value }: { label: string; value: string }) {
   return <div className={styles.well}><span>{label}</span><b>{value}</b></div>;
 }
 
-function Overview({ auth, userId, streak, named, month, today, stats, crew, week, code, wide, footer, onOpen, onStats }: Pick<Props, 'auth' | 'streak' | 'named' | 'month' | 'today' | 'onStats'> & { userId: string; stats: Stats; crew: Crew; week: Place | null; code: string; wide: boolean; footer: ReactNode; onOpen: (v: View) => void }) {
+function Overview({ auth, userId, streak, named, month, today, stats, crew, week, code, unread, wide, footer, onOpen, onStats }: Pick<Props, 'auth' | 'streak' | 'named' | 'month' | 'today' | 'onStats'> & { userId: string; stats: Stats; crew: Crew; week: Place | null; code: string; unread: number; wide: boolean; footer: ReactNode; onOpen: (v: View) => void }) {
   const { admin } = useIsAdmin(userId);
+  const waiting = useResource(admin ? 'openReports:' + userId : null, openReports).data ?? 0;
   const f = crew.friendships;
   const requests = f?.incoming.length ?? 0;
   const profile = (
@@ -75,15 +79,16 @@ function Overview({ auth, userId, streak, named, month, today, stats, crew, week
   const links = (
     <ListCard>
       {isEmailHandle(auth.username, auth.email) && <ListRow title="Your handle comes from your email" description="Everyone can see it." action="Change" onClick={() => onOpen('profile')} />}
+      {unread > 0 && <ListRow title="Messages" badge={`${unread} new`} onClick={() => onOpen('messages')} />}
       <ListRow title="Friends" badge={requests > 0 ? plural(requests, 'request') : undefined} detail={f ? f.friends.length : '…'} onClick={() => onOpen('stargazers')} />
       <ListRow title="Leaderboard" detail={week ? `#${week.entry.place} this week` : undefined} onClick={() => onOpen('board')} />
       <ListRow title="All my stats" detail={`${named} named · ${stats.atPar} at par`} onClick={onStats} />
-      {admin && !wide && <ListRow title="Admin" detail={ADMIN_PAGES.length + ' pages'} onClick={() => onOpen('admin')} />}
+      {admin && !wide && <ListRow title="Admin" badge={waiting > 0 ? plural(waiting, 'report') : undefined} detail={ADMIN_PAGES.length + ' pages'} onClick={() => onOpen('admin')} />}
     </ListCard>
   );
   const adminList = admin && wide && (
     <div className={styles.adminList}>
-      {ADMIN_PAGES.map(p => <Button key={p.id} kind="soft" size="sm" title={p.hint} onClick={() => window.location.assign(p.href)}>{p.label}</Button>)}
+      {ADMIN_PAGES.map(p => <Button key={p.id} kind="soft" size="sm" title={p.hint} onClick={() => window.location.assign(p.href)}>{p.label}{p.id === 'reports' && waiting > 0 ? ` · ${waiting}` : ''}</Button>)}
     </div>
   );
   if (wide) {
@@ -104,16 +109,18 @@ function SignedIn(props: Props & { userId: string; view: View; setView: (v: View
   const week = useMyPlace('week', userId, { day: props.today });
   const crew = useCrew(userId, 'week');
   const me = useResource('me:' + userId, () => getProfile(userId));
+  const messages = useMessages(userId);
   const back = () => setView('overview');
   if (view === 'stargazers') return <Stargazers userId={userId} crew={crew} code={me.data?.invite_code ?? '—'} onDuel={onDuel} />;
   if (view === 'profile') return <><ProfileEditor userId={userId} auth={props.auth} onDone={back} />{props.signOut}</>;
-  if (view === 'data') return <DataPrivacy onDeleted={back} />;
+  if (view === 'data') return <DataPrivacy onDeleted={back} onMessages={() => setView('messages')} />;
+  if (view === 'messages') return <Messages state={messages} />;
   if (view === 'admin') return <AdminLinks />;
   if (view === 'board') return <BoardView kinds={['week', 'night', 'alltime']} userId={userId} day={props.today} onSignIn={back} />;
-  return <Overview {...props} stats={stats} crew={crew} week={week} code={me.data?.invite_code ?? '—'} wide={wide} footer={footer} onOpen={setView} />;
+  return <Overview {...props} stats={stats} crew={crew} week={week} code={me.data?.invite_code ?? '—'} unread={messages.unread} wide={wide} footer={footer} onOpen={setView} />;
 }
 
-const TITLES: Record<View, string> = { overview: 'Me', stargazers: 'Friends', board: 'Leaderboard', profile: 'Edit profile', data: 'Privacy and data', admin: 'Admin' };
+const TITLES: Record<View, string> = { overview: 'Me', stargazers: 'Friends', board: 'Leaderboard', profile: 'Edit profile', data: 'Privacy and data', messages: 'Messages', admin: 'Admin' };
 
 /* Me: the player's own page. Signed out, the way to sign in; signed in, who they are, this month's moons, and the
    links to friends, the week's board and their stats. */

@@ -7,8 +7,8 @@ import { ListCard, ListRow } from '../../kit/ListCard';
 import { Eyebrow, Note } from '../../kit/Page';
 import styles from './Observatory.module.css';
 
-/* Me sub-page "Privacy and data": the two legal pages, a copy of everything kept about the player, and deleting the account. */
-export function DataPrivacy({ onDeleted }: { onDeleted: () => void }) {
+/* Me sub-page "Privacy and data": the two legal pages, decisions on reports, a copy of everything kept about the player, and deleting the account. */
+export function DataPrivacy({ onDeleted, onMessages }: { onDeleted: () => void; onMessages: () => void }) {
   const data = useAccountData(onDeleted);
   const [asking, setAsking] = useState(false);
   const open = (url: string) => () => window.location.assign(url);
@@ -17,6 +17,7 @@ export function DataPrivacy({ onDeleted }: { onDeleted: () => void }) {
       <ListCard>
         <ListRow title="Privacy" description="What we keep and why" onClick={open(PRIVACY_URL)} />
         <ListRow title="Terms" description="The rules of the game" onClick={open(TERMS_URL)} />
+        <ListRow title="Messages" description="What was decided about reports" onClick={onMessages} />
         <ListRow title="Download my data" description="Everything we keep about you, as a file" action={data.busy === 'export' ? '…' : 'Download'} onClick={data.exportData} />
         {!asking && <ListRow title="Delete my account" description="For good" action="Delete" actionTone="mars" onClick={() => setAsking(true)} />}
       </ListCard>

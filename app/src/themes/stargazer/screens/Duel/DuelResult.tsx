@@ -9,6 +9,7 @@ import { Figure } from '../../kit/Figure';
 import { Fit, Split } from '../../kit/Layout';
 import { DeskPage } from '../../kit/DeskPage';
 import { Eyebrow } from '../../kit/Page';
+import { ReportButton } from '../../kit/ReportButton';
 import { cx } from '../../kit/cx';
 import { plural } from '../../copy';
 import styles from './Duel.module.css';
@@ -35,10 +36,10 @@ function clearTime(p: MatchPlayer | undefined, startsAt: string | null): string 
   return formatClock(Date.parse(p.finished_at) - Date.parse(startsAt));
 }
 
-function Line({ name, player, startsAt, winner }: { name: string; player: MatchPlayer | undefined; startsAt: string | null; winner: boolean }) {
+function Line({ name, player, startsAt, winner, other }: { name: string; other?: boolean; player: MatchPlayer | undefined; startsAt: string | null; winner: boolean }) {
   return (
     <div className={cx(styles.line, winner && styles.lineWin)}>
-      <span>{name}{winner ? ' ★' : ''}</span>
+      <span className={styles.lineName}>{name}{winner ? ' ★' : ''}{other && player && <ReportButton player={{ id: player.user_id, username: name.replace(/^@/, '') }} />}</span>
       <span>{player && player.cats_used !== null ? plural(player.cats_used, 'star') : 'not charted'} · {clearTime(player, startsAt)}</span>
     </div>
   );
@@ -64,7 +65,7 @@ export function DuelResult({ view, userId, opponentName, onOpenLobby, onOpenHub 
           {outcome !== 'void' && (
             <div className={styles.lines}>
               <Line name="You" player={mine} startsAt={match.starts_at} winner={outcome === 'won'} />
-              <Line name={opponentName} player={theirs} startsAt={match.starts_at} winner={outcome === 'lost'} />
+              <Line other name={opponentName} player={theirs} startsAt={match.starts_at} winner={outcome === 'lost'} />
             </div>
           )}
           {rating && <div className={styles.line} aria-label="rating change"><span>Rating</span><span>{rating.before} → {rating.after} ({signed(rating.delta)})</span></div>}

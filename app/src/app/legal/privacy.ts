@@ -18,9 +18,10 @@ export const PRIVACY: LegalDoc = {
             'Se accedi con Google: email, nome e immagine del profilo che Google ci comunica. Nome e immagine restano nel sistema di accesso e il gioco non li mostra.',
             'Profilo: il nickname (all’inizio è casuale) e l’immagine, se ne scegli una.',
             'Gioco: risultati, serie di notti, viaggio, Meteor Rush, duelli e punteggio, nomi dati alle costellazioni, amici e squadre.',
+            'Segnalazioni: se segnali un nickname o una foto, cosa hai segnalato e perché. La persona segnalata non sa chi è stato.',
             'Dati tecnici: indirizzo IP, tipo di browser, pagine richieste e orari, che i server ricevono a ogni visita e usano per far funzionare e proteggere il sito.',
           ],
-          'Base giuridica: per account e gioco, l’esecuzione del servizio che ci chiedi (art. 6.1.b GDPR); per sicurezza, prevenzione degli abusi e classifiche, il nostro legittimo interesse a offrire un gioco sicuro e corretto (art. 6.1.f). Dare l’email è facoltativo: serve solo se vuoi un account.',
+          'Base giuridica: per account e gioco, l’esecuzione del servizio che ci chiedi (art. 6.1.b GDPR); per sicurezza, prevenzione degli abusi e classifiche, il nostro legittimo interesse a offrire un gioco sicuro e corretto (art. 6.1.f); per le segnalazioni, i nostri obblighi di legge (art. 6.1.c). Dare l’email è facoltativo: serve solo se vuoi un account.',
           'Non usiamo la tua email per pubblicità o newsletter e non prendiamo decisioni automatizzate che abbiano effetti su di te.',
         ] },
         { heading: 'Cosa vedono gli altri', body: ['Nickname, immagine, codice amico, punteggi e serie sono pubblici, anche per chi non ha un account. L’email non è mai visibile agli altri. Se non vuoi farti riconoscere, scegli un nickname di fantasia e non usare una tua foto.'] },
@@ -33,7 +34,7 @@ export const PRIVACY: LegalDoc = {
           ],
           'Il Regno Unito è coperto da una decisione di adeguatezza della Commissione europea. I trasferimenti verso gli Stati Uniti si basano sul Data Privacy Framework UE-USA o sulle clausole contrattuali standard. Puoi chiederci una copia delle garanzie.',
         ] },
-        { heading: 'Per quanto tempo', body: ['Teniamo i dati dell’account e di gioco finché hai un account: quando lo elimini vengono cancellati subito, e spariscono dalle eventuali copie di sicurezza con la loro normale rotazione. I duelli già giocati restano nello storico dell’avversario senza alcun riferimento a te. I registri tecnici e quelli delle email restano per il tempo limitato previsto da ciascun fornitore.'] },
+        { heading: 'Per quanto tempo', body: ['Teniamo i dati dell’account e di gioco finché hai un account: quando lo elimini vengono cancellati subito, e spariscono dalle eventuali copie di sicurezza con la loro normale rotazione. I duelli già giocati restano nello storico dell’avversario senza alcun riferimento a te. Le segnalazioni si cancellano un anno dopo la decisione, o prima se chi le ha fatte o ricevute elimina l’account. I registri tecnici e quelli delle email restano per il tempo limitato previsto da ciascun fornitore.'] },
         { heading: 'Cookie e memoria del dispositivo', body: [
           'Non usiamo cookie di profilazione né statistiche. Sul tuo dispositivo salviamo solo ciò che serve al funzionamento, quindi non ti chiediamo un consenso:',
           [
@@ -63,9 +64,10 @@ export const PRIVACY: LegalDoc = {
             'If you sign in with Google: the email, name and profile picture Google gives us. The name and picture stay in the sign-in system and the game doesn’t show them.',
             'Profile: your handle (random at first) and your picture, if you choose one.',
             'Play: results, streak, voyage, Meteor Rush, duels and rating, the names you give constellations, friends and squads.',
+            'Reports: if you report a handle or picture, what you reported and why. The person reported isn’t told who did it.',
             'Technical data: IP address, browser type, pages requested and times, which the servers receive on every visit and use to run and protect the site.',
           ],
-          'Legal basis: for the account and the game, providing the service you ask for (GDPR art. 6.1.b); for security, preventing abuse and leaderboards, our legitimate interest in running a safe and fair game (art. 6.1.f). Giving your email is optional: it’s only needed if you want an account.',
+          'Legal basis: for the account and the game, providing the service you ask for (GDPR art. 6.1.b); for security, preventing abuse and leaderboards, our legitimate interest in running a safe and fair game (art. 6.1.f); for reports, our legal obligations (art. 6.1.c). Giving your email is optional: it’s only needed if you want an account.',
           'We don’t use your email for advertising or newsletters, and we make no automated decisions that affect you.',
         ] },
         { heading: 'What others see', body: ['Your handle, picture, friend code, scores and streak are public, even to people without an account. Your email is never shown to anyone else. If you’d rather not be recognised, pick a made-up handle and don’t use a photo of yourself.'] },
@@ -78,7 +80,7 @@ export const PRIVACY: LegalDoc = {
           ],
           'The United Kingdom is covered by an adequacy decision of the European Commission. Transfers to the United States rely on the EU-US Data Privacy Framework or on standard contractual clauses. You can ask us for a copy of the safeguards.',
         ] },
-        { heading: 'For how long', body: ['We keep account and game data for as long as you have an account: when you delete it they are erased at once, and leave any backups as those are routinely replaced. Duels already played stay in your opponent’s history with nothing pointing to you. Technical and email logs are kept for the limited time each provider sets.'] },
+        { heading: 'For how long', body: ['We keep account and game data for as long as you have an account: when you delete it they are erased at once, and leave any backups as those are routinely replaced. Duels already played stay in your opponent’s history with nothing pointing to you. Reports are deleted a year after the decision, or sooner if either player deletes their account. Technical and email logs are kept for the limited time each provider sets.'] },
         { heading: 'Cookies and device storage', body: [
           'We use no profiling cookies and no analytics. We only store on your device what the game needs to work, so we don’t ask for consent:',
           [

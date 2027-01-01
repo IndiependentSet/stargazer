@@ -1,0 +1,18 @@
+/* The admin reports page. Colours from the Stargazer tokens (themes/stargazer/tokens.css). */
+.page { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 14px; font-size: 14px; }
+.header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.header h1 { margin: 0; font: 400 30px var(--sg-font-heading); color: var(--sg-cream); }
+.header p { flex: 1; min-width: 220px; margin: 0; color: var(--sg-text-soft); }
+.card { display: grid; gap: 12px; padding: 18px; border-radius: var(--sg-r-card); background: var(--sg-card); }
+.card h2 { margin: 0; font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+.about { display: flex; align-items: center; gap: 16px; }
+.about p { margin: 4px 0 0; color: var(--sg-text-soft); }
+.reasons, .settled { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; color: var(--sg-text-soft); }
+.reasons b, .settled b { color: var(--sg-text); }
+.reasons q { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+.note { display: grid; gap: 6px; color: var(--sg-text-soft); }
+.note textarea {
+  box-sizing: border-box; width: 100%; resize: vertical; padding: 10px 12px; border-radius: var(--sg-r-inner); border: 1px solid var(--sg-hairline);
+  background: var(--sg-well); color: var(--sg-text); font: inherit; font-size: 16px;
+}
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--sg-text-soft); }
