@@ -41,7 +41,7 @@ function Line({ name, player, startsAt, winner }: { name: string; player: MatchP
 /* The sheet that closes a match: who won, and each side's best clear. */
 export function MatchResult({ view, userId, opponentName, onOpenLobby, onOpenHub }: Props) {
   const { match, players } = view;
-  const outcome = matchOutcome(match, userId);
+  const outcome = matchOutcome(match, userId, players);
   const mine = players.find(p => p.user_id === userId);
   const theirs = players.find(p => p.user_id !== userId);
   const rating = ratingChange(mine);

@@ -27,6 +27,10 @@
     "local:login": "tools/db-local.sh login"
   },
   "dependencies": {
+    "@fontsource/caprasimo": "^6.0.0",
+    "@fontsource/figtree": "^6.0.1",
+    "@fontsource/luckiest-guy": "^6.0.0",
+    "@fontsource/nunito": "^6.0.2",
     "@supabase/supabase-js": "^2.115.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"

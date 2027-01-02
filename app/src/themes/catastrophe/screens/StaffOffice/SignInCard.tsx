@@ -1,4 +1,5 @@
 import { Button, Field, Message, Panel } from '../../../../ui';
+import { MIN_AGE, PRIVACY_URL, TERMS_URL } from '../../../../domain/legal';
 import { isEmail } from '../../../../game/account/email';
 import type { OAuthProvider } from '../../../../services/repositories/auth';
 import styles from './StaffOffice.module.css';
@@ -27,6 +28,7 @@ export function SignInForm({ email, sending, error, onEmail, onSend, onOAuth }: 
       <div className={styles.divider}><div className={styles.rule} /><div className={styles.or}>OR</div><div className={styles.rule} /></div>
       <Button variant="paper" onClick={() => onOAuth('google')} style={{ minHeight: 50, fontFamily: 'var(--font-body)', fontWeight: 900, fontSize: 14, letterSpacing: '.03em' }}>CONTINUE WITH GOOGLE</Button>
       <Button variant="muted" disabled className={styles.soon} style={{ minHeight: 50, fontFamily: 'var(--font-body)', fontWeight: 900, fontSize: 14, letterSpacing: '.03em' }}>GITHUB — COMING SOON</Button>
+      <div className={styles.copy}>By signing in you confirm you are {MIN_AGE} or older and accept the <a href={TERMS_URL}>Terms</a>. What we do with your data: <a href={PRIVACY_URL}>Privacy</a>.</div>
     </Panel>
   );
 }

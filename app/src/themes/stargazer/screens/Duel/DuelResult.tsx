@@ -47,7 +47,7 @@ function Line({ name, player, startsAt, winner }: { name: string; player: MatchP
 /* How a duel ended: who won, each side's stars and time, and the rating it moved. */
 export function DuelResult({ view, userId, opponentName, onOpenLobby, onOpenHub }: Props) {
   const { match, players } = view;
-  const outcome = matchOutcome(match, userId);
+  const outcome = matchOutcome(match, userId, players);
   const mine = players.find(p => p.user_id === userId);
   const theirs = players.find(p => p.user_id !== userId);
   const rating = ratingChange(mine);

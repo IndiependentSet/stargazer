@@ -53,7 +53,7 @@ async function ensurePlayer(p: (typeof PLAYERS)[number]): Promise<string> {
   }
   if (!id) throw new Error(`could not create or find ${p.email}: ${created.error?.message}`);
   must('profile ' + p.username, await service.from('profiles').upsert({
-    id, email: p.email, username: p.username, invite_code: 'CAT-' + (p.username.toUpperCase() + 'XXXXXX').slice(0, 6),
+    id, username: p.username, invite_code: 'CAT-' + (p.username.toUpperCase() + 'XXXXXX').slice(0, 6),
   }, { onConflict: 'id' }).select('id'));
   return id;
 }

@@ -491,6 +491,20 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     schedule doesn't parse, the game plays `DEFAULT_SCHEDULE` and **doesn't
     record clears** (`skipSave`: they may not be everyone's puzzles); with no
     config saved, `DEFAULT_SCHEDULE` *is* the schedule and clears count.
+  - **Privacy and legal** (GDPR; the controller's details are placeholders in `src/domain/legal.ts` `CONTROLLER` until the user
+    gives them — while one is missing both pages show a "draft" notice): `/privacy.html` and `/terms.html`, entries `src/privacy.tsx`
+    and `src/terms.tsx`, `src/app/legal/` (`LegalPage` draws a `LegalDoc`; the texts are `privacy.ts` and `terms.ts`, Italian and
+    English, `?lang=it|en`). **The privacy text describes what the code does: anything new that is collected, shown to others,
+    stored on the device or sent to another company changes both languages and `LEGAL_UPDATED`.** No analytics, ads or
+    third-party requests, so there is no cookie banner; adding any needs one. Fonts are served by the game (`@fontsource`, imported in
+    the two `tokens.css`), never by Google. The email lives only in Supabase Auth: `profiles` has no email column
+    (dropped by `app/sql/2026-12-31-profiles-without-email.sql`), and a new handle is random
+    (`startingUsername`), never made from the email; Me tells a player whose handle still is (`isEmailHandle`).
+    `app/sql/2026-12-31-your-data.sql` (check `your-data.sql`): `export_my_data()` and `delete_my_account()`, the caller's own
+    only, behind Me's "Privacy and data" sub-page (`DataPrivacy`, `useAccountData`). The `profile_leaves()` trigger settles what is
+    shared: open duels end, finished ones stay for the opponent with the leaver's side null (`Match.created_by`/`opponent_id`
+    can be null), a squad passes to its longest-standing member. **A new table holding a player's data must cascade from
+    `profiles` and be added to `export_my_data()`.**
   - **Installable app (PWA)**: `index.html` links `public/manifest.webmanifest` (standalone, Stargazer's night colours)
     and the iOS `apple-*` tags; `viewport-fit=cover`, so `kit/kit.module.css`'s `.column` pads by
     `env(safe-area-inset-*)` (0 in a browser tab). Icons: `public/icon.svg` (the Big Dipper, inside the central 80%, so it is also
@@ -498,7 +512,7 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     changes. `public/sw.js` is the service worker, registered in production only by
     `services/pwa/registerServiceWorker.ts` as `/sw.js?v=<main bundle name>`, so every deploy gets a fresh worker and
     cache (the old one is deleted). It keeps same-origin files as they load (pages network first, `/assets/` cache
-    first), never touches Supabase or Google Fonts, and the page hands it what loaded before it took over plus
+    first), never touches Supabase, and the page hands it what loaded before it took over plus
     `scheduleWorkerUrl`, so the game opens and plays the on-device week offline after one visit (those clears are not
     recorded, as with any on-device week).
   - `src/app/` — `App.tsx` (the providers, the shared `useAppState()`, and

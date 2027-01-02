@@ -1,5 +1,11 @@
 /* Design tokens. The only place raw colours, font stacks and the chunky
    "sticker" border/shadow recipe are defined — everything else uses var(--…). */
+@import "@fontsource/luckiest-guy/400.css";
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/800.css";
+@import "@fontsource/nunito/900.css";
+
 :root {
   /* ink & surfaces */
   --ink: #2A1524;
