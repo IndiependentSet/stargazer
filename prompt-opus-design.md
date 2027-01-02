@@ -1,6 +1,6 @@
 # Prompt: progettazione modalità di gioco — Blackout (CATASTROPHE INC.)
 
-Sei nella repo `~/workspace/workspace-indiependentset/blackout`. Leggi prima `CLAUDE.md` (architettura, layer, vincoli di determinismo e unicità della soluzione), poi esplora `app/src/` quanto serve. Non implementare codice: produci un documento di progettazione.
+Sei nella repo `~/workspace/workspace-indiependentset/asterlit`. Leggi prima `CLAUDE.md` (architettura, layer, vincoli di determinismo e unicità della soluzione), poi esplora `app/src/` quanto serve. Non implementare codice: produci un documento di progettazione.
 
 ## Input 1 — Backlog (task già creati, tutti "Not started", tipo Feature request)
 1. Creare una dashboard di ingresso per accedere alle tre modalità di gioco

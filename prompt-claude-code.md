@@ -1,6 +1,6 @@
 # Prompt: piano di implementazione modalità di gioco — Blackout
 
-Sei nella repo `~/workspace/workspace-indiependentset/blackout`. Leggi `CLAUDE.md` e il documento di design `design-game-modes.md` (prodotto a partire da `prompt-opus-design.md`). Se nel design ci sono domande aperte senza risposta, fermati e chiedile prima di pianificare le parti che ne dipendono.
+Sei nella repo `~/workspace/workspace-indiependentset/asterlit`. Leggi `CLAUDE.md` e il documento di design `design-game-modes.md` (prodotto a partire da `prompt-opus-design.md`). Se nel design ci sono domande aperte senza risposta, fermati e chiedile prima di pianificare le parti che ne dipendono.
 
 **Decisione già presa**: il motore generatore + validatore NON si implementa (è in un altro branch, arriverà dal backend). Campagna e 1vs1 leggono i livelli da un mock dietro una porta `LevelSource` che restituisce una mappa base fissa di tipo `Level`. Vedi la sezione "Decisioni prese" in `design-game-modes.md`. Il daily resta su `makeDay` invariato.
 
