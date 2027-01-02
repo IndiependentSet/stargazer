@@ -19,6 +19,16 @@ need a Supabase project (see below).
 To point the app at a Supabase project, copy `.env.example` to `.env` and fill
 in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 
+## Analytics (Matomo)
+
+Optional. Set `VITE_MATOMO_URL` (the instance, e.g. `https://example.matomo.cloud`) and `VITE_MATOMO_SITE_ID` on the
+production environment only; without both, nothing is loaded or sent. The game sends page views with no cookies, no
+browser fingerprinting and no user id, and nothing at all for a browser with Global Privacy Control or Do Not Track.
+Admin pages are not tracked.
+
+On the Matomo side, before going live: anonymise visitor IPs (at least 2 bytes), set a retention period for raw data,
+and sign the data processing agreement if using Matomo Cloud. The privacy notice must mention Matomo.
+
 ## Everything on your machine (local Supabase)
 
 You don't need the real project to develop: one command starts a complete

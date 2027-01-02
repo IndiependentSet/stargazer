@@ -6,6 +6,7 @@ import { useMyPlace } from '../../game/hooks/useBoard';
 import { useChallenge } from '../../game/match/useChallenge';
 import { useIncomingChallenges } from '../../game/hooks/useIncomingChallenges';
 import { useNights } from '../../game/hooks/useNights';
+import { usePageView } from '../../game/hooks/usePageView';
 import { useSkyNames } from '../../game/hooks/useSkyNames';
 import { useStreak } from '../../game/hooks/useStreak';
 import type { AppState } from '../../game/useAppState';
@@ -67,6 +68,7 @@ export function StargazerApp({ app, onSecret }: Props) {
   const challenges = useIncomingChallenges(userId, route === 'tonight');
   const atlas = useSkyNames(userId);
   const orientation = useOrientation({ ready: auth.ready, signedIn: !!userId, onEntry: route === 'tonight' });
+  usePageView(orientation.open ? 'first-night' : route);
 
   const day = session.day;
   const results = session.state.results;

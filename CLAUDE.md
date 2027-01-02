@@ -99,6 +99,10 @@ camera system in `app/src/themes/catastrophe/game/camera/` are.
     `useIsAdmin`), and `generation/` (worker clients: `generateAsync` for
     one level on demand, `previewDayAsync` for a schedule's whole day, both
     over the shared `workerCall`).
+  - **Analytics** (`src/services/analytics/matomo.ts`, used through `game/hooks/usePageView.ts`): Matomo page views,
+    off unless `VITE_MATOMO_URL` and `VITE_MATOMO_SITE_ID` are set. Cookieless, no fingerprinting, no user id, off for
+    Global Privacy Control / Do Not Track; page names are the theme's route, never the address bar (sign-in tokens).
+    Admin pages are not tracked. Keep it that way unless the user decides otherwise.
   - `src/game/` — everything about play that both themes share, and no
     drawing: `state/` (pure reducer that turns taps into numbered events,
     selectors, hints, score-card copy), `input/keymap.ts`, `audio/`

@@ -3,6 +3,7 @@ import { campaignHeadline, chapterOf, unlockedUpTo, type Chapter } from '../../d
 import { SITES } from '../../domain/sites';
 import { survivalHeadline } from '../../domain/survival';
 import { useIncomingChallenges } from '../../game/hooks/useIncomingChallenges';
+import { usePageView } from '../../game/hooks/usePageView';
 import { useStreak } from '../../game/hooks/useStreak';
 import { perfectCount } from '../../game/state/selectors';
 import type { AppState } from '../../game/useAppState';
@@ -41,6 +42,7 @@ export function CatastropheApp({ app, onLeave }: Props) {
   const [playing, setPlaying] = useState<{ chapter: Chapter; levelNo: number } | null>(null);
   const [accountFrom, setAccountFrom] = useState<Exclude<Screen, 'account'>>('hub');
   const orientation = useOrientation({ ready: auth.ready, signedIn: !!auth.userId, onEntry: screen === 'hub' });
+  usePageView('catastrophe/' + screen);
 
   const badge = staffBadge(auth, session.state.results);
   const openAccount = (from: Exclude<Screen, 'account'>) => { setAccountFrom(from); setScreen('account'); };
